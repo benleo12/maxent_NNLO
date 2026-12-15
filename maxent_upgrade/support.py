@@ -102,6 +102,21 @@ def verify_support(features, target, prior_mean, names):
     for _ in range(8 * (k + 1) + 32):
         nearest = coefficients @ vertices
         if (abs(nearest * width) <= eps * scale).all():
+            # A convex combination proves nonnegative feasibility. It may
+            # lie on a facet even when every individual target is interior.
+            # Try the component of the target-to-mean direction normal to
+            # the active face. Confirm it on *all* events before warning.
+            active = vertices[coefficients > eps]
+            offset = (target - prior_mean) / width
+            projection = np.linalg.lstsq(active.T, offset, rcond=None)[0]
+            normal = offset - projection @ active
+            if np.linalg.norm(normal) > eps:
+                direction = normal / width
+                scores = features @ direction
+                tolerance = eps * (scale @ np.abs(direction))
+                if (np.ptp(scores) > 2 * tolerance
+                        and abs(scores.max() - target @ direction) <= tolerance):
+                    return "on a support boundary to numerical precision"
             return "in convex hull to numerical precision"
         direction = -nearest / width
         direction /= np.max(np.abs(direction))

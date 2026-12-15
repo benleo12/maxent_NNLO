@@ -176,7 +176,7 @@
 +      w=1d0
 +    else
 +      t=log(x/a)/log(b/a)
-+      w=t**3*(10d0+t*(-15d0+6d0*t))
++      w=min(1d0,max(0d0,t**3*(10d0+t*(-15d0+6d0*t))))
 +    end if
 +  end function
 +

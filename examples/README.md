@@ -3,17 +3,22 @@
 For a new process, start with [your prior and your calculation](../docs/NEW_PROCESSES.md). The [NNLOJET example](nnlojet_moments/README.md) books the requested moments and fits the original events in one command. The [HepMC and Rivet example](own_analysis/README.md) carries the weights into a fiducial analysis.
 A [complete absolute-rapidity table](own_prior/targets.json) runs on either Drell–Yan prior.
 The [two-shower recoil example](own_prior/README.md) fits the same fixed-order table to both samples and checks the resulting cut cross sections.
-The examples below document the collider studies in the paper.
 
-Start with the committed real Drell–Yan fitting example:
+Run these examples from the repository root. Install the package with
+`python -m pip install '.[plot]'` for the plots and reports, or `python -m pip install .`
+for the basic fit. Use a new output name for each run.
 
-```bash
+## Fit the supplied events
+
+Compare [Pythia](data/DY_GENERATION.md) and [Herwig](data/HERWIG_GENERATION.md)
+with the same Drell–Yan inputs.
+
+```sh
 python examples/real_drell_yan.py --output dy_demo --plot
+python examples/real_drell_yan.py --prior examples/data/herwig_public_prior.npz --output herwig_demo --plot
 ```
 
-The fit writes `posterior.npz` with one weight per event. The comparison shows dilepton recoil and lepton acoplanarity against fixed order and ATLAS. The four `*_shape.npz` and `*_data.npz` files contain the normalized predictions, both denominators and numerical uncertainties. The report records the fit, the finite event statistics and an acceptance with a tighter lepton cut. Additional `recoil.npz` and `angle.npz` files retain the absolute cross-section checks. The [data recipe](data/DY_GENERATION.md) documents the generator sample and reference calculations. Repeat the fit
-on the [independent Herwig sample](data/HERWIG_GENERATION.md) with
-`--prior examples/data/herwig_public_prior.npz --output herwig_demo`.
+The fit writes `posterior.npz` with one weight per event. The comparison shows dilepton recoil and lepton acoplanarity against fixed order and ATLAS. The four `*_shape.npz` and `*_data.npz` files contain the normalized predictions, both denominators and numerical uncertainties. The report records the fit, the finite event statistics and an acceptance with a tighter lepton cut. Additional `recoil.npz` and `angle.npz` files retain the absolute cross-section checks.
 
 For full event records, [the HepMC example](../docs/HEPMC.md) reads, fits and
 reattaches central and coherent variation weights by ID. The optional extension
@@ -22,86 +27,58 @@ tutorials [custom_observables.py](custom_observables.py) and
 new observables, joint constraints and uncertainty inputs. They also demonstrate
 [held-out joint checks and local statistics](../docs/VALIDATION.md).
 
-For a production-only fit on the compact charged-current samples, use
+For the [W study](#w-production-and-the-charge-asymmetry), fit the two
+charges separately. Each sample has 80,000 events. The program tests which
+decay moments to include, then compares tighter lepton cuts with an independent
+NNLO calculation.
 
 ```sh
-maxent-upgrade match examples/data/w_predictivity/w_wp_prior.npz wp wp_compact.npz --max-degree pt_w 8
-maxent-upgrade match examples/data/w_predictivity/w_wm_prior.npz wm wm_compact.npz
-```
-
-The compact positive-charge sample has no events in part of the hard recoil tail. Its events cannot reproduce the full set of requested recoil moments with positive weights. The explicit cap reduces the information requested from this sample. The production and decay study below tests lepton cuts against independent NNLO predictions.
-
-For a complete real-QCD training, frozen-fit and independent-prediction workflow:
-
-```bash
 python examples/w_constraint_workflow.py wp --output w_plus
 python examples/w_constraint_workflow.py wm --output w_minus
 ```
 
-The [W tutorial](../docs/W_CONSTRAINT_TUTORIAL.md) explains the local HTML report,
-physical block choices, paired uncertainties, independent lepton predictions
-and reusable saved analyses. Both compact samples and their common-run numerical
-inputs are included. These fits make their own choices from the training data.
+Open `w_plus/report/report.html` and `w_minus/report/report.html`. The
+[W tutorial](../docs/W_CONSTRAINT_TUTORIAL.md) describes the numerical errors
+and how to reuse the fitted samples. The choices of moments can differ from
+those on the full samples.
 
-For a smaller controlled illustration of an explicitly known correlation, run:
+For Higgs, diphoton and inclusive Z+jet production, run
 
-```bash
-python examples/constraint_workflow.py output/constraint_tutorial
-```
-
-The [controlled tutorial](../docs/CONSTRAINT_TUTORIAL.md) explains the resulting weights,
-PDF/PNG figures, local HTML report and complete covariance. This small controlled
-Born-decay example makes the workflow explicit without presenting it as QCD
-evidence. Its public [study interface](../docs/STUDY_API.md) also supports
-user-defined physical blocks and common-run integration inputs.
-
-Every application has a compact real prior in the checkout. Run the remaining
-examples without generating events or downloading an authors' archive:
-
-```bash
-python examples/paper_examples.py wp examples/data/w_predictivity/w_wp_prior.npz wp.npz
-python examples/paper_examples.py wm examples/data/w_predictivity/w_wm_prior.npz wm.npz
+```sh
 python examples/application_demo.py ggh --output ggh_demo --plot
 python examples/application_demo.py aa --output aa_demo --plot
 python examples/application_demo.py zj --output zj_demo --plot
 ```
 
-The [W fixture recipe](data/w_predictivity/README.md) and
-[Higgs/diphoton/jet examples](data/applications/README.md) record the generation,
-sampling weights and exact outputs. The latter three commands propagate the
-available integration, scale, transition and PDF inputs. The compact plots show absolute predictions and their input
-uncertainties. The [full-sample figures](data/paper_distributions/README.md)
-compare the predictions with fixed order and measurements. All original arrays and absolute event weights remain available.
-Use your own compatible positive-weight sample to increase statistics or change
-the generator; the fixed-order table's selection and observable definitions
-must remain the same.
+The [sample notes](data/applications/README.md) give the selection and sampling
+weights. Each example propagates the available integration, scale, transition
+and PDF uncertainties. The plots use absolute cross sections. The output
+`posterior.npz` retains the input arrays and the central and varied weights.
+To change the generator, use a positive-weight sample with the same fiducial
+selection and observable definitions.
 
-All commands below run from the repository root after `python -m pip install .`.
-Plotting is optional and uses `python -m pip install '.[plot]'`.
+## Released moment tables
 
-## Released paper configurations
-
-```bash
+```sh
 python examples/paper_examples.py --list
 python examples/paper_examples.py dy --inspect
-python examples/paper_examples.py dy my_dy_prior.npz dy.npz
 ```
 
-The inspect command lists the actual required arrays, selected maps and windows.
-All input arrays remain in the output, in their original order. `weight_upgraded`
+Use `--inspect` to see the required arrays, maps and windows. A fit keeps
+all input arrays in their original order. `weight_upgraded`
 contains the new weights **in pb**. The direct `upgrade` call returns unit-normalized
 weights, which must be multiplied by the desired cross section.
 
 | Example name | Constraints | Further use |
 |---|---|---|
 | `dy` | mass, absolute rapidity, dilepton recoil | plot the unconstrained absolute Collins–Soper angle |
-| `wp`, `wm` | mass, absolute rapidity, W recoil | combine charges into the lepton asymmetry |
-| `wp-angle`, `wm-angle` | the same, plus decay-angle moments | test the role of the decay distribution in acceptance |
+| `wp`, `wm` | mass, absolute rapidity, W recoil | production-only comparison |
+| `wp-angle`, `wm-angle` | the same, plus decay-angle moments | earlier polar-angle comparison |
 | `ggh` | absolute Higgs rapidity and recoil | inspect leading-jet momentum, jet multiplicity and fiducial acceptance |
 | `aa` | diphoton mass, absolute Collins–Soper angle and recoil | inspect the unconstrained photon separation |
 | `zj-no-joint` | mass, rapidity and separate jet moments | the control without joint jet constraints |
-| `zj` | the same, plus joint jet moments | inspect jet balance and unconstrained lepton acoplanarity |
-| `zj-acoplanarity` | the same, plus acoplanarity moments | the added constraint shown in orange in the paper |
+| `zj` | the same, plus joint jet moments | predict the joint jet spectrum and lepton acoplanarity |
+| `zj-acoplanarity` | the same, plus acoplanarity moments | test the fitted acoplanarity spectrum |
 | `dy-nnlo-zj` | Drell–Yan with the letter's NNLO Z+jet recoil moments | NNLO input for the hard recoil |
 | `dy-joint` | Drell–Yan with joint mass and decay-angle moments | the letter's joint-moment example |
 
@@ -113,61 +90,31 @@ Full fiducial definitions, jet and isolation settings are in
 
 ## Independent comparisons
 
-The [full-sample differential distributions](data/paper_distributions/README.md)
-include the paper figures, their bin contents and the experimental references
-for dileptons, charged-current Drell–Yan, Higgs decays and continuum diphotons.
+The [paper figures and numerical results](data/paper_distributions/README.md)
+include the bin contents and experimental references.
 
-Redraw the full-sample generator comparison, two-jet benchmark and independent W study:
+Use the saved full-sample results to redraw the comparisons without refitting
+events. The [reproduction guide](../REPRODUCE.md) also shows how to recover
+numerical results directly from the arrays.
 
-```bash
+```sh
 python examples/plot_dy_portability.py --output dy_portability_plots
-python examples/plot_zj_benchmark.py --output zj_benchmark_plots
-python examples/plot_zj_refinement.py --output zj_refinement_plots
-python examples/plot_w_joint.py --output w_joint_plots --full-scans
 python examples/plot_w_predictivity.py --output w_predictivity_plots
+python examples/plot_zj_refinement.py --output zj_refinement_plots
+python examples/plot_zj_benchmark.py --output zj_benchmark_plots
+python examples/plot_joint_validation.py
 ```
 
-The [generator comparison](data/dy_portability/README.md) uses the full Pythia
-and Herwig productions, with separate ratios to fixed order and ATLAS for both dilepton recoil and lepton acoplanarity. These curves have different event statistics from the compact public
-fitting examples.
-
-The [two-jet benchmark](data/zj_benchmark/README.md) compares moment, marginal
-histogram and joint-histogram reweighting at a common integration budget. It
-retains every resolution, failed fit, local cell count and independent prediction.
-Use `zj_benchmark.py` to refit a compatible prior.
-
-The [refinement follow-up](data/zj_refinement/RESULTS.txt) merges sparse histogram
-cells using prior counts alone and retains all six starting resolutions. It
-separates the statistical fluctuation of the learned correction from the
-uncertainty on predictions made with the refitted event sample. To reproduce it
-with a full compatible prior on a compute host:
-
-```bash
-python examples/zj_refinement.py my_zj_prior.npz refinement_run
-python examples/plot_zj_refinement.py --results refinement_run --output refinement_plots
-```
-
-The report includes PDF and PNG figures, an HTML comparison table, and the
-full-region diagnostic that exposes sensitivity to sparse tails. The default
-plotting command uses released caches and needs no event sample.
-
-The [W study](data/w_joint/README.md) releases its frozen production, angular
-and joint targets, full training covariance, original seed accumulators and
-independent lepton/cut/charge-asymmetry predictions. Use `w_joint_refinement.py`
-to apply the frozen configurations to a compatible prior with coherent scale
-and integration variations. Its `selected` option reproduces the study choice;
-it does not select a new joint degree for an arbitrary prior.
-
-The follow-up [W predictivity study](data/w_predictivity/full_study/README.md)
-compares declared angular, production–decay and recoil–spin additions with an
-independent reference. Its full twenty-candidate arrays and paired covariance
-remain available even though the main figures show a readable subset. The old
-30 GeV cut map is exploratory. Use `w_constraint_workflow.py` for a fresh compact
-fit, its own training decision and a reusable saved analysis.
-
-These plotting commands use compact committed caches from the full productions.
-The bundled fitting fixtures have different event statistics. Fitting a new
-prior requires its compatible event arrays.
+- The [Drell–Yan comparison](data/dy_portability/README.md) uses the full
+  Pythia and Herwig productions.
+- The [W comparison](data/w_predictivity/full_study/README.md) shows the 28 and
+  32 GeV cuts. Its 30 GeV migration study uses a previously examined cut.
+- The [two-jet study](data/zj_refinement/RESULTS.txt) compares moments with
+  histograms after merging sparse cells. The [original benchmark](data/zj_benchmark/README.md)
+  includes jet balance and unmerged histograms. Both use the hard two-jet selection.
+- `plot_joint_validation.py` compares the [inclusive Z+jet fits](data/README.md)
+  in bins of the two jet momenta. Each distribution is normalized over the
+  displayed region.
 
 ## Drell–Yan
 
@@ -176,7 +123,7 @@ leptons before QED radiation in the 13 TeV selection. Keep any additional analys
 observables in the file, for example `phistar` for lepton acoplanarity.
 
 ```bash
-python examples/paper_examples.py dy dy_prior.npz dy.npz
+python examples/paper_examples.py dy examples/data/dy_prior.npz dy.npz
 python examples/plot_result.py dy.npz pT_ll --label 'Dilepton transverse momentum' --unit GeV --log-x --range 2 500
 python examples/plot_result.py dy.npz phistar --label 'Lepton acoplanarity' --log-x --range 0.001 10
 ```
@@ -187,33 +134,69 @@ with explicit jet constraints.
 
 ## W production and the charge asymmetry
 
-For each charge provide `m_w`, `y_abs`, `pt_w` and `weight` in the 7 TeV fiducial
-selection. Added decay-angle moments require **`ctw1 = 1 + cos(theta*)`**, with the
-signed Collins–Soper angle of the charged lepton, for both charges. This shifted
-variable is part of the table definition.
+The [spin study](../docs/W_CONSTRAINT_TUTORIAL.md) starts with a common set of
+production and polar-angle constraints. The comparison labelled `R` uses direct
+windowed recoil moments. `R+H+S` adds two sets of spin moments, one at hard
+recoil and one weighted by powers of the transverse boost. The full samples
+select both sets for both charges. See `selection.json` for the choice and its
+stability on your sample.
 
-```bash
-python examples/paper_examples.py wp wp_prior.npz wp.npz
-python examples/paper_examples.py wm wm_prior.npz wm.npz
-python examples/paper_examples.py wp-angle wp_prior.npz wp_angle.npz
-python examples/paper_examples.py wm-angle wm_prior.npz wm_angle.npz
+To fit another generator, supply a separate file for each charge. At 7 TeV,
+select events with charged-lepton pT above 20 GeV, |yℓ| below 2.5, neutrino pT
+above 25 GeV and transverse mass above 40 GeV. Save unique `event_id` values,
+a positive `weight` per event and the pre-QED charged-lepton and neutrino four-vectors
+`l_born` and `nu` in `(px, py, pz, E)` order in GeV. The [example inputs](data/w_predictivity/README.md)
+show the conventions for both charges.
+
+```sh
+python examples/w_constraint_workflow.py wp --prior my_wp.npz --output my_w_plus
+python examples/w_constraint_workflow.py wm --prior my_wm.npz --output my_w_minus
 ```
 
-The lepton asymmetry needs the two charges' absolute cross sections. For an
-additional event array `eta_l`, already included in each input file:
+To form the charge asymmetry after the 32 GeV cut, sum each charge's absolute
+weights in the same eleven bins. The massless convention uses charged-lepton
+rapidity for the pseudorapidity bins. This example uses the compact fits from
+[above](#fit-the-supplied-events).
 
 ```python
 import numpy as np
+from examples.w_coordinates import coordinates
+from examples.w_predictions import ETA_EDGES
 
-with np.load("wp.npz") as plus, np.load("wm.npz") as minus:
-    edges = np.linspace(0, 2.5, 11)
-    sp = np.histogram(abs(plus["eta_l"]), edges, weights=plus["weight_upgraded"])[0]
-    sm = np.histogram(abs(minus["eta_l"]), edges, weights=minus["weight_upgraded"])[0]
-    asymmetry = np.divide(sp - sm, sp + sm, out=np.full_like(sp, np.nan), where=(sp + sm) > 0)
+def spectrum(prior, fit):
+    with np.load(prior) as events, np.load(fit) as weights:
+        np.testing.assert_array_equal(events["event_id"], weights["event_id"])
+        obs = coordinates(events["l_born"], events["nu"])
+        keep = obs["pt_l"] > 32
+        return np.histogram(abs(obs["y_l"][keep]), bins=ETA_EDGES,
+                            weights=weights["weight_upgraded"][keep])[0]
+
+sp = spectrum("examples/data/w_predictivity/w_wp_prior.npz", "w_plus/weights.npz")
+sm = spectrum("examples/data/w_predictivity/w_wm_prior.npz", "w_minus/weights.npz")
+asymmetry = np.divide(sp - sm, sp + sm, out=np.full_like(sp, np.nan), where=sp + sm > 0)
+print(asymmetry)
 ```
 
-Repeat with the angle-constrained outputs to make the comparison. Do not normalize
-the two charge distributions separately to unit area before forming the asymmetry.
+For a scale variation, use the same `weight_scale` row for both charges and
+form the asymmetry again. Keep the absolute rates when combining the charges.
+
+### Production-only and earlier angular fits
+
+The `wp` and `wm` tables require `m_w`, `y_abs`, `pt_w` and `weight`. These
+fits use a blended recoil spectrum. The compact W⁺ sample lacks events in
+part of the recoil tail, so we explicitly limit the available recoil degrees
+for this production-only example.
+
+```sh
+maxent-upgrade match examples/data/w_predictivity/w_wp_prior.npz wp wp_compact.npz --max-degree pt_w 8
+maxent-upgrade match examples/data/w_predictivity/w_wm_prior.npz wm wm_compact.npz
+```
+
+The earlier `wp-angle` and `wm-angle` examples add `ctw1 = 1 + cos(theta*)`,
+using the signed charged-lepton Collins–Soper angle for both charges.
+The [earlier rapidity–angle study](data/w_joint/README.md) tested the
+additional products through degree four. To redraw those comparisons, run
+`python examples/plot_w_joint.py --output w_joint_plots --full-scans`.
 
 ## Inclusive Higgs and cuts after reweighting
 
@@ -222,16 +205,18 @@ momentum, jet count and a boolean analysis-selection array for subsequent analys
 The default recoil transition begins at 54 GeV.
 
 ```bash
-python examples/paper_examples.py ggh higgs_prior.npz higgs.npz --cross-section 48.58
+python examples/paper_examples.py ggh examples/data/applications/ggh_prior.npz higgs.npz --cross-section 48.58
 ```
 
 The paper uses a total production cross section of 48.58 pb at N3LO. Without this
 explicit override, the output uses the table's NNLO production cross section.
-For a boolean array `fiducial` computed from the decay products:
+Use the stored photon selection `fid` to evaluate the acceptance.
 
 ```python
+import numpy as np
+
 with np.load("higgs.npz") as sample:
-    accepted = sample["fiducial"].astype(bool)
+    accepted = sample["fid"].astype(bool)
     weights = sample["weight_upgraded"]
     acceptance = weights[accepted].sum() / weights.sum()
     fiducial_production_pb = weights[accepted].sum()
@@ -242,8 +227,7 @@ section from a sample with a forced decay. Retain the inclusive normalization wh
 histogramming accepted events. For the ATLAS jet-count comparison, the other Higgs
 production modes must also be supplied separately, as described in the paper.
 
-A prior with matrix-element corrections is reweighted by the same command. The
-prior changes, not the moments or solver. The letter's 37 GeV setup uses
+For the 37 GeV transition in the letter use
 `load_moments("ggh", window="down", qt_basis="booked")`.
 
 ## Diphotons and prior dependence
@@ -253,12 +237,17 @@ with the specified isolation. Preserve the relative slice weights when combining
 generation slices. An unconstrained array such as `dphi_aa` can be plotted afterwards.
 
 ```bash
-python examples/paper_examples.py aa merged_prior.npz aa_merged.npz
-python examples/paper_examples.py aa two_to_two_prior.npz aa_two_to_two.npz
+python examples/paper_examples.py aa examples/data/applications/aa_prior.npz aa_merged.npz
 python examples/plot_result.py aa_merged.npz dphi_aa --label 'Photon azimuthal separation' --unit rad
 ```
 
-The same fixed-order input is used for both priors. The retained effective count
+Replace the supplied merged sample with your own shower-only prior and choose a
+new output name for the second fit. The code selects the degrees separately for
+each prior. The paper holds them fixed at 6, 6 and 12 for the mass, absolute
+polar cosine and recoil respectively. To impose all three sets on either prior,
+use `moments, config = load_moments("aa")` and
+`upgrade(events, moments, {**config, "moment_selection": False})` with the
+[Python interface](../docs/REFERENCE.md). The retained effective count
 and weight spread expose the statistical cost of inadequate hard-emission coverage.
 Agreement in a constrained distribution does not establish correct correlations.
 The plotting example normalizes to unit area, as in the paper's data comparisons.
@@ -270,61 +259,74 @@ in the table's selection. Set `ptj2 = 0` for events without a second jet. The ad
 acoplanarity constraint reads **`pimdphi = pi - Delta_phi(lepton, lepton)`**, in radians.
 
 ```bash
-python examples/paper_examples.py zj-no-joint zj_prior.npz zj_separate.npz
-python examples/paper_examples.py zj zj_prior.npz zj_joint.npz
-python examples/paper_examples.py zj-acoplanarity zj_prior.npz zj_acoplanarity.npz
+python examples/paper_examples.py zj-no-joint examples/data/applications/zj_prior.npz zj_separate.npz
+python examples/paper_examples.py zj examples/data/applications/zj_prior.npz zj_joint.npz
+python examples/paper_examples.py zj-acoplanarity examples/data/applications/zj_prior.npz zj_acoplanarity.npz
 ```
 
-Use the same three commands with a prior generated with lepton cuts to reproduce
-the setup of the prior-coverage comparison. For the balance panel, histogram
-`ptj2 / ptj1` for events with `ptj1 > 60` GeV and use the corresponding weights.
-Normalize the selected distribution when making a unit-area comparison.
+Use the same three fits with a second prior generated with lepton cuts to
+study how the generation selection affects coverage. The inclusive joint fit
+includes sixteen products and the joint window fraction. The last command
+adds the binned NLO acoplanarity input under the table key `aco`.
 
-The direct calls make the constraint choices explicit:
+### Hard two-jet sample
 
-```python
-load_moments("zj", mixed=[])                           # separate jet moments
-load_moments("zj")                                     # includes their joint moments
-load_moments("zj", recoil=["ptj1", "ptj2", "aco"])      # adds acoplanarity
+The jet-balance comparison uses a **separate fit** on events with
+`60 <= ptj2 <= ptj1 < 1000` GeV. Start with your inclusive event file
+`zj_prior.npz` before reweighting. Include the number of selected jets
+`njet` and `pimdphi` in addition to the five arrays above. The program applies the two-jet selection
+and normalizes the weights in that region.
+
+```sh
+python examples/zj_refinement.py zj_prior.npz refinement_run
+python examples/plot_zj_refinement.py --results refinement_run --output refinement_plots
 ```
+
+In `refinement_run/results.npz`, `marg_D4` fits four moments per jet on a
+logarithmic map from 60 to 1000 GeV. `D4_J2` adds four products through degree
+two. The balance distribution is conditional on `250 <= ptj1 < 500` GeV within
+this hard sample. The [jet-balance example](../REPRODUCE.md#jet-balance) shows how to
+extract the balanced fraction from the saved predictions.
+
+The [refinement report](data/zj_refinement/RESULTS.txt) includes the effect
+of sparse tails. A new fit needs a sample large enough to populate the hard
+region. The compact inclusive example has different statistics from the
+16,004-event hard sample in the paper. For a separate comparison with
+unmerged histograms, follow the [original benchmark](data/zj_benchmark/README.md).
 
 ## Uncertainties and truncation
 
-For the moved transition regions, every paper configuration accepts `--window`:
+For the Higgs example, vary the transition with `--window`.
 
 ```bash
-python examples/paper_examples.py ggh higgs_prior.npz higgs_down.npz --window down
-python examples/paper_examples.py ggh higgs_prior.npz higgs_up.npz --window up
+python examples/paper_examples.py ggh examples/data/applications/ggh_prior.npz higgs_down.npz --window down
+python examples/paper_examples.py ggh examples/data/applications/ggh_prior.npz higgs_up.npz --window up
 ```
 
-These standalone commands select moments afresh. To construct a band, hold the
-central moment orders fixed, as in [bands_with_released_moments.py](bands_with_released_moments.py).
-
-The same calculation is available directly from the installed command:
+These commands choose the degrees afresh. To hold the central degrees fixed
+and propagate the available variations with their NNLO rates, run
 
 ```bash
-maxent-upgrade reweight wp my_wp_prior.npz wp_bands.npz --uncertainties --recoil pt_w ctw_window
-maxent-upgrade histogram wp_bands.npz pt_w wp_recoil.npz --bins 30 --range 0 150
-python examples/plot_result.py wp_bands.npz pt_w --band pdf --range 0 150
+maxent-upgrade reweight ggh examples/data/applications/ggh_prior.npz ggh_bands.npz --uncertainties
+maxent-upgrade histogram ggh_bands.npz pT_H ggh_recoil.npz --bins 30 --range 0 150
+python examples/plot_result.py ggh_bands.npz pT_H --band pdf --range 0 150
 ```
 
 The new output includes event arrays and coherent replacement weights in pb for
 each variation. `--sources scale window` selects fewer sources. The histogram
 command produces separate bands and weighted-sample statistical errors, for any
 observable present in the event file. Use `--unit-area` for normalized shapes.
-The old band script above retains its documented shape-weight/rate format.
 
-For a complete example with your own observable names and uncertainty inputs:
+For an example with your own observable names and uncertainty inputs, run
 
 ```bash
 python examples/custom_uncertainties.py
 python examples/plot_result.py custom_bands.npz mass --label Mass --unit GeV
 ```
 
-This synthetic example uses `upgrade_ensemble` and `Variation` without a released
-process table. Its target and variations are illustrative, not QCD predictions.
+This example uses synthetic inputs to illustrate `upgrade_ensemble` and `Variation`.
 
-The older `bands_with_released_moments.py` script provides the scale, input-statistical, matching and released PDF
+The older [bands_with_released_moments.py](bands_with_released_moments.py) script provides the scale, input-statistical, matching and released PDF
 re-solves. Its saved event weights sum to one. Matching `sigma_*_pb` arrays contain the
 cross section for each scale, statistical replica or PDF member. For example,
 `scale_w * sigma_scale_pb[:, None]` gives absolute event weights in pb.
@@ -333,55 +335,48 @@ part of the input cannot supply those variations. Shower
 variations require the corresponding weights or alternate samples from the user's
 generator and a new solve for each prior.
 
-The paper's two-dimensional jet-correlation comparison also runs without the
-large event samples:
-
-```bash
-python examples/plot_joint_validation.py
-```
-
-It compares the separate and joint fits with an independently integrated Z+2-jet
-reference. [Binned data and provenance](data/README.md) are included. For other
-observables, form the same two-dimensional histograms from your posterior event
-weights and fixed-order reference, with common bins and normalization.
-
-
-For a truncation study, repeat the solve with explicit counts, keeping the
-other constraints fixed:
+To vary the Drell–Yan mass degree while keeping all other degrees fixed, use
 
 ```python
+import numpy as np
+from maxent_upgrade import load_moments, upgrade
+
+with np.load("examples/data/dy_prior.npz") as sample:
+    events = dict(sample)
+moments, config = load_moments("dy")
 central = upgrade(events, moments, config)
 orders = dict(central.report["moment_selection"]["chosen"])
 for degree in (2, 4, 8, 12):
     trial = {**orders, "mll": degree}
     result = upgrade(events, moments, {**config, "fixed_orders": trial})
+    print(degree, result.summary())
 ```
 
-The highest requested degree cannot exceed the available moments.
+For sparse inputs, `fixed_orders` counts supplied degrees in ascending order.
 
 ## Comparing perturbative orders and mass maps
 
 The same solver can compare NLO with NNLO moment inputs, or Breit–Wigner with
 linear mass maps. These are additional controls users can perform with suitably
-booked fixed-order inputs. The manuscript's mass-map illustrations show prior
-geometry and conditioning; they are not fitted linear-map comparisons.
+booked fixed-order inputs. See the [conditioning study](../docs/TECHNICAL_NOTES.md#response-bounds-and-conditioning)
+for the effect of changing the polynomial basis.
 
 For an NLO-input comparison, construct the moments from an NLO calculation with
 the same observable definitions and selection, then call `upgrade` on the same
 prior. Use the NLO cross section for an absolute prediction. Changing a table's
 order label does not change its perturbative input.
 
-For a linear-map comparison using fixed-order points:
+For a linear-map comparison, supply your own independent fixed-order records
+and selected shower events with the Drell–Yan columns.
 
 ```python
-from copy import deepcopy
 from maxent_upgrade import compute_fo_moments, load_moments, upgrade
 
-_, linear_config = load_moments("dy")
-linear_config = deepcopy(linear_config)
-linear_config["born"]["mll"]["map"] = "lin"
-linear_moments = compute_fo_moments(fixed_order_events, linear_config)
-linear_result = upgrade(events, linear_moments, linear_config)
+def fit_linear_mass(fixed_order_events, events):
+    _, linear_config = load_moments("dy")
+    linear_config["born"]["mll"]["map"] = "lin"
+    linear_moments = compute_fo_moments(fixed_order_events, linear_config)
+    return upgrade(events, linear_moments, linear_config)
 ```
 
 Estimate production uncertainties with independent integrator runs, as described in
@@ -392,11 +387,15 @@ with a compatible prior.
 
 ## Your own process
 
+For a [controlled example](../docs/CONSTRAINT_TUTORIAL.md) with a known
+correlation, run `python examples/constraint_workflow.py output/constraint_tutorial`.
+The [study interface](../docs/STUDY_API.md) supports user-defined groups of
+measurements and correlated integration errors.
+
 Use [custom_observables.py](custom_observables.py) for separate and joint Born
 moments, and [example_moments.py](example_moments.py) for a recoil window. Both are
 synthetic, require no physics input files and use `compute_fo_moments` followed by
 `upgrade`. The [new-process guide](../docs/NEW_PROCESSES.md) explains how to replace
 the toy arrays with your own inputs and automate the same procedure.
 
-`example_synthetic.py` exercises the older histogram interface. It is retained for
-compatibility and is not the method used for the paper's results.
+`example_synthetic.py` exercises the older histogram interface for compatibility.

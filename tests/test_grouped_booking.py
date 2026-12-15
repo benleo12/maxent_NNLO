@@ -243,3 +243,72 @@ def test_reject_mismatched_units_scales_and_nonindependent_identities(tmp_path):
     np.savez(replacement, **bad)
     with pytest.raises(ValueError, match="disagree"):
         merge_bookings([replacement])
+
+
+@pytest.mark.parametrize("transition", ["windowed", "blend", "joint"])
+@pytest.mark.parametrize("soft_errors", ["stat", "total"])
+@pytest.mark.parametrize("covariance", [None, 0., -1.e-6])
+def test_total_uncertainty_without_paired_scale_moments(transition, soft_errors, covariance):
+    """Specifying a statistical covariance must preserve other quoted errors."""
+    pt = np.linspace(.5, 4., 400, endpoint=False)
+    events = dict(pt=pt, y=np.cos(41*pt), weight=np.ones_like(pt))
+    config = dict(moment_selection=False, soft_constraints=True, soft_errors=soft_errors)
+    if transition == "joint":
+        config["mixed"] = {"m": dict(observables=["pt", "y"], n=1,
+                                     map={"pt": "log", "y": "lin"},
+                                     range={"pt": [1., 4.], "y": [-1., 1.]},
+                                     profile={"pt": dict(a=1., b=1., c=4.)})}
+        name, degree = "m", [1, 1]
+    else:
+        config["recoil"] = {"pt": dict(range=[1., 4.], map="log", transition=transition)}
+        name, degree = "pt", 1
+    moment = dict(observable=name, degree=degree, value=.25, error=.025, stat_error=.001)
+    if covariance is not None:
+        moment["covariance_with_rate"] = covariance
+    table = dict(config=config, moments=[moment], cross_section_pb=10.,
+                 rates={name: dict(value=.4, error=.05, stat_error=.002)})
+    # A shifted fiducial normalization alone supplies no shape information.
+    for variations in ({}, {"scale": [dict(label="down", cross_section_pb=9.)]}):
+        fitted = fit_targets(events, dict(table, variations=variations))
+        check = fitted.constraint_checks["central"][1]
+        # The low-pt complement of the hard window has T1 = -1 throughout.
+        dr = 1.25 if transition == "blend" else .25
+        cross = 2 * .4 * dr * (covariance or 0.)
+        total = np.sqrt((.4*.025)**2 + (dr*.05)**2 + cross)
+        stat = np.sqrt((.4*.001)**2 + (dr*.002)**2 + cross)
+        assert check["input_error"] == pytest.approx(total)
+        expected = total if soft_errors == "total" else stat
+        assert fitted.central.report["soft"]["sigma"][1] == pytest.approx(expected)
+        if covariance is not None:
+            assert check["integration_error"] == pytest.approx(stat)
+            assert "coherent scales" not in check["input_error_model"]
+
+
+@pytest.mark.parametrize("soft_errors", ["stat", "total"])
+def test_soft_product_uses_the_uncertainty_of_its_fiducial_numerator(soft_errors):
+    from maxent_upgrade import compute_fo_moments, profile_w, upgrade
+    rng = np.random.default_rng(81)
+    x, y = rng.uniform(0., 5., 600), rng.uniform(-1., 1., 600)
+    events = dict(x=x, y=y, weight=np.ones_like(x))
+    weights = np.exp(.2*y*x)
+    scales = np.array([weights, weights*(1 + .1*y), weights*(1 - .3*y)])
+    records = dict(events, weight=weights, weight_scales=scales)
+    config = dict(mixed={"xy": dict(observables=["x", "y"], map={"x": "lin", "y": "lin"},
+                                    range={"x": [0, 5], "y": [-1, 1]}, n=1,
+                                    profile={"x": dict(a=1., b=3.)})},
+                  moment_selection=False, soft_constraints=True, soft_errors=soft_errors)
+    target = book_targets(records, config)
+    portable = fit_targets(events, target).central
+    native = upgrade(events, compute_fo_moments(records, config), config)
+
+    # Compute the numerator as a single measurement on every record. There
+    # is no intermediate conditional mean or rate in this calculation.
+    f = profile_w(x, 1., 3.) * (2*x/5 - 1) * y
+    central = np.average(f, weights=weights)
+    stat = np.linalg.norm(weights*(f - central)) / weights.sum()
+    scale = .5 * np.ptp(scales @ f / scales.sum(axis=1))
+    expected = stat if soft_errors == "stat" else np.hypot(stat, scale)
+    for result in (portable, native):
+        assert result.report["mu"][1] == pytest.approx(central)
+        assert result.report["soft"]["sigma"][1] == pytest.approx(expected)
+    np.testing.assert_allclose(portable.weights, native.weights, rtol=1.e-12)

@@ -153,6 +153,27 @@ def test_window_check_uses_the_actual_fit_feature_and_global_normalization(trans
     assert record["target"] == pytest.approx(float(e.central.report["mu"][1]))
     assert record["input_error"] > 0
     assert share["kind"] == ("window fraction" if transition == "windowed" else "tail fraction")
+    # Independent-record uncertainty of the actual target, including its rate.
+    w = np.asarray(1 + .2*pt)
+    wf = profile_w(pt, 1, 2, 4)
+    r = np.average(wf, weights=w)
+    a = (record["target"] - np.average(wf*c, weights=w))/(1 - r)
+    influence = w * (wf*c + (1-wf)*a - record["target"]) / w.sum()
+    assert record["integration_error"] == pytest.approx(np.linalg.norm(influence))
     del table["moments"][0]["error"], table["moments"][0]["stat_error"]
+    with pytest.raises(ValueError, match="invalid statistical covariance"):
+        fit_targets(prior, table)
+    del table["moments"][0]["covariance_with_rate"]
     e = fit_targets(prior, table)
     assert e.constraint_checks["central"][1]["input_error"] is None
+
+
+def test_oblique_boundary_is_flagged_without_rejecting_nearby_interior():
+    # At x + y = 1 no weight is left for the origin, even though x and y
+    # separately have interior averages.
+    prior, table = problem([0., 1., 0.], [0., 0., 1.], .5, .5)
+    with pytest.warns(UserWarning, match="zero event weights"):
+        fit = fit_targets(prior, table)
+    assert "support boundary" in fit.constraint_checks["support"]
+    table["moments"][0]["value"] = .499999
+    assert fit_targets(prior, table).constraint_checks["support"].startswith("in convex hull")

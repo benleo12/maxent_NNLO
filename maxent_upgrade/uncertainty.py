@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import released
+from ._config import _resolve_shorthand
+from .diagnostics import _Binning
 from .reweight import upgrade
 from .support import InfeasibleTarget
 from .provenance import array_identity, canonical_json, content_hash, fit_provenance, effective_configuration, released_table_identity
@@ -79,14 +81,15 @@ class EnsembleResult:
     def histogram(self, values, bins, *, unit_area=False, density=True):
         """Central histogram and separate lower/upper bands; see histogram_bands."""
         unit_area = unit_area or self.unit_area_only
-        values, bins = _validate_histogram(values, bins)
+        assignment = _Binning(values, bins)
+        bins = assignment.edges
         # Histogram one member at a time; do not allocate a second ensemble in pb.
-        h = lambda w, rate: np.histogram(values, bins, weights=w * (1 if unit_area else rate))[0]
+        h = lambda w, rate: assignment.sums(w * (1 if unit_area else rate))[1:-1]
         central = h(self.central.weights, self.cross_section)
         members = {s: np.asarray([h(w, rate) for w, rate in zip(ws, self.cross_sections[s])])
                    for s, ws in self.weights.items()}
         out = _histogram_result(central, members, bins, self.methods, density)
-        out["sample_error"] = _sample_error(values, bins, self.central.weights * self.cross_section,
+        out["sample_error"] = _sample_error(assignment, self.central.weights * self.cross_section,
                                             unit_area, density)
         return out
 
@@ -120,6 +123,7 @@ def upgrade_ensemble(events, moments, config, variations, *, cross_section=1.0,
         if method not in {"envelope", "std", "hessian68"}:
             raise ValueError(f"unknown uncertainty method {method!r}")
         chosen_methods[source] = method
+    config = _resolve_shorthand(config)
     central = upgrade(events, moments, config, check_support=True) if check_support else upgrade(events, moments, config)
     checks = ({"central": central.report["constraints"], "prefit": central.report["prefit"], "support": central.report["support"], "variations": {}}
               if check_support else {})
@@ -290,24 +294,20 @@ def _histogram_result(central, members, edges, methods, density):
     return out
 
 
-def _validate_histogram(values, bins):
-    values, bins = np.asarray(values), np.asarray(bins, float)
-    if values.ndim != 1 or not np.isfinite(values).all():
-        raise ValueError("observable values must be finite and one-dimensional")
-    if bins.ndim != 1 or len(bins) < 2 or not np.isfinite(bins).all() or not (np.diff(bins) > 0).all():
-        raise ValueError("bins must be finite, strictly increasing edges")
-    return values, bins
-
-
-def _sample_error(values, bins, weights, unit_area, density):
-    # Usual weighted-event error, conditional on the fitted weights. For a shape,
-    # account for the covariance with its normalization (including under/overflow).
+def _sample_error(assignment, weights, unit_area, density):
+    # Treat the fitted event weights as fixed. The two terms for a shape
+    # are the sum of w_i^2 (1_bin(i) - h_bin)^2 inside and outside that bin.
     w = weights / weights.sum() if unit_area else weights
-    h2 = np.histogram(values, bins, weights=w * w)[0]
+    squared = assignment.sums(w * w)
+    variance = squared[1:-1]
     if unit_area:
-        h = np.histogram(values, bins, weights=w)[0]
-        h2 = (1 - 2 * h) * h2 + h * h * np.sum(w * w)
-    return np.sqrt(np.maximum(h2, 0)) / (np.diff(bins) if density else 1)
+        def outside(totals):
+            # Include underflow and overflow. Avoid subtracting near equals.
+            return np.cumsum(totals)[:-2] + np.cumsum(totals[::-1])[::-1][2:]
+
+        sums = assignment.sums(w)
+        variance = outside(sums)**2 * variance + sums[1:-1]**2 * outside(squared)
+    return np.sqrt(variance) / (np.diff(assignment.edges) if density else 1)
 
 
 def histogram_bands(values, bins, saved, *, unit_area=False, density=True):
@@ -322,20 +322,23 @@ def histogram_bands(values, bins, saved, *, unit_area=False, density=True):
     the bins. `density` divides only by bin width. Never histogram up/down event
     weight envelopes: coherent variations must be histogrammed first.
     """
-    values, bins = _validate_histogram(values, bins)
+    assignment = _Binning(values, bins)
+    bins = assignment.edges
     unit_area = unit_area or str(saved.get("weight_normalization", "pb")) == "unit_area"
 
     def hist(w):
-        w = np.asarray(w)
-        if w.shape != values.shape or not np.isfinite(w).all() or (w < 0).any() or w.sum() <= 0:
+        w = np.asarray(w, float)
+        if (w.shape != assignment.index.shape or not np.isfinite(w).all() or (w < 0).any()
+                or not np.isfinite(w.sum()) or w.sum() <= 0):
             raise ValueError("event weights must match the observable and have a finite positive total")
-        return np.histogram(values, bins, weights=w / w.sum() if unit_area else w)[0]
-    central = hist(saved["weight_upgraded"])
+        return assignment.sums(w / w.sum() if unit_area else w)[1:-1]
+    central_weights = np.asarray(saved["weight_upgraded"], float)
+    central = hist(central_weights)
     sources = list(saved.get("uncertainty_sources", []))
     methods = list(saved.get("uncertainty_methods", []))
     if len(sources) != len(methods):
         raise ValueError("uncertainty source/method metadata lengths differ")
     members = {s: np.asarray([hist(w) for w in saved["weight_" + s]]) for s in sources}
     out = _histogram_result(central, members, bins, dict(zip(sources, methods)), density)
-    out["sample_error"] = _sample_error(values, bins, np.asarray(saved["weight_upgraded"]), unit_area, density)
+    out["sample_error"] = _sample_error(assignment, central_weights, unit_area, density)
     return out

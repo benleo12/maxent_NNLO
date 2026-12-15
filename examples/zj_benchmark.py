@@ -245,7 +245,7 @@ def main(argv=None):
     rng = np.random.default_rng(73113)
     boots = np.full((len(SPECS), args.bootstrap, H.shape[1]), np.nan)
     boot_joint_residuals = np.full((len(SPECS), args.bootstrap, 16), np.nan)
-    boot_neff = np.full((len(SPECS), 32), np.nan)
+    boot_neff = np.full((len(SPECS), args.bootstrap), np.nan)
     bootstrap_errors = []
     for r in range(args.bootstrap):
         indices = rng.integers(0, len(train['seeds']), len(train['seeds']))

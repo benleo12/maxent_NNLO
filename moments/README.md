@@ -50,7 +50,14 @@ must be windowed too: `load_moments` returns `transition="windowed"` for every r
 when a joint block with a window is requested, and for the Z+jet towers always, which is the
 configuration behind the authors' Z+jet solves. On their earlier prior these keep 61.7% with
 the jet towers, 35.9% with the joint moments and 35.3% with the `pimdphi` tower added. On the
-paper's prior they keep 92.4% with the joint moments and 86.4% with the `aco` tower added.
+paper's prior they keep 92.6% with the joint moments and 86.4% with the `aco` tower added.
+
+For the inclusive Z+jet fit, both jet windows rise from 30 to 60 GeV. The
+individual logarithmic maps span 30–1000 GeV in the fit. The 16 products use
+the original 10–1000 GeV map on each axis, together with a separate constraint
+on the mean product of the two windows. Changing the endpoints of the product
+maps would also require terms with one index zero in the same double window.
+Use `maxent-upgrade inspect zj` to see the definitions.
 
 ## Matching windows
 

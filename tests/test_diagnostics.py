@@ -65,3 +65,44 @@ def test_missing_joint_window_is_reported_without_a_fabricated_residual():
     result = joint_moment_residuals(events, [1, 1], moments, config)["xy"]
     assert not result["available"] and result["moments"] == []
     assert result["target_window_rate"] == .3
+
+
+def test_small_tail_after_large_peak_preserves_yields_and_errors():
+    from maxent_upgrade import histogram_bands
+    weights = np.array([1., 1.e-18, 2.e-18])
+    values = [.5, 1., 2.]
+    bins = [0., 1., 2.]
+    result = bin_diagnostics(values, bins, weights)
+    assert result["effective_events"][1] == pytest.approx(9/5)
+    assert result["largest_weight_fraction"][1] == pytest.approx(2/3)
+    assert result["largest_variance_fraction"][1] == pytest.approx(4/5)
+    saved = {"weight_upgraded": weights}
+    absolute = histogram_bands(values, bins, saved)
+    np.testing.assert_allclose(absolute["central"], [1., 3.e-18], atol=0)
+    np.testing.assert_allclose(absolute["sample_error"], [1., np.sqrt(5)*1.e-18], atol=0)
+    shape = histogram_bands(values, bins, saved, unit_area=True)
+    np.testing.assert_allclose(shape["sample_error"], np.full(2, np.sqrt(14)*1.e-18), atol=0)
+
+
+def test_check_user_bins_with_named_prior_and_variation(tmp_path, capsys):
+    from maxent_upgrade.cli import main
+    path = tmp_path / "fit.npz"
+    np.savez(path, mass=[.5, 1., 2.], nominal=[1., 1., 1.], weight_upgraded=[1., 1., 2.],
+             uncertainty_sources=["scale"], labels_scale=["up"], weight_scale=[[1., 3., 1.]],
+             provenance_json='{"configuration":{"weight_key":"nominal"}}')
+    args = ["check", str(path), "--bins", "mass", "0", "1", "2", "3", "4"]
+    main(args)
+    out = " ".join(capsys.readouterr().out.split())
+    assert "[3, 4] 0 0.00 0.00 -" in out
+    main(args[:-2] + ["--source", "scale", "--member", "up"])
+    assert "[1, 2] 2 2.00 1.60 75.00%" in " ".join(capsys.readouterr().out.split())
+    with pytest.raises(SystemExit):
+        main(args + ["--source", "scale", "--member", "down"])
+
+
+@pytest.mark.parametrize("weights", [np.array([1., 1.e-24], np.float32),
+                                     np.array([2**32, 1], np.int64)])
+def test_external_weights_are_squared_in_double_precision(weights):
+    from maxent_upgrade import histogram_bands
+    h = histogram_bands([1, 2], [0, 1.5, 3], {"weight_upgraded": weights}, density=False)
+    np.testing.assert_allclose(h["sample_error"], weights, atol=0.)

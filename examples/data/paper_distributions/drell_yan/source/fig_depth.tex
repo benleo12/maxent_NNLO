@@ -1,0 +1,117 @@
+% Drell--Yan degree scan. Build with pdflatex fig_depth.tex.
+% The three accompanying .dat files give the plotted values.
+\documentclass[border=0pt]{standalone}
+\usepackage{pgfplots}
+\DeclareMathSizes{8}{8}{7}{7}
+\pgfplotsset{compat=1.18}
+\definecolor{maxent}{HTML}{B71727}
+\definecolor{foerror}{HTML}{156492}
+\definecolor{hard}{HTML}{516478}
+
+\pgfplotsset{
+  scan axes/.style={
+    anchor=south west,scale only axis,
+    axis lines=box,axis line style={line width=.5pt},
+    tick pos=both,tick align=inside,tick style={line width=.45pt},
+    major tick length=2.6pt,minor tick length=1.4pt,
+    scaled y ticks=false,minor y tick style={draw=none},
+    minor xtick={2,3,5,6,7,9,10,11,13,14,15,17,18,19},
+    ymajorgrids=true,grid style={line width=.3pt,black!10},
+    xmin=.35,xmax=12.65,xtick={1,4,8,12},width=101pt,
+    tick label style={inner sep=1.5pt},clip=true,
+  },
+  mass/.style={},
+  rapidity/.style={yticklabels={}},
+  recoil/.style={yticklabels={},xmax=20.65,xtick={1,4,8,12,16,20},width=164pt},
+  scan upper/.style={
+    height=87pt,ymin=.13,ymax=10,xticklabels={},
+    ytick={.2,.5,1,2,5},yticklabels={$0.2$,$0.5$,$1$,$2$,$5$},
+    title style={yshift=-1.8pt}
+  },
+  scan lower/.style={
+    height=87pt,ymin=.000003,ymax=.3,
+    ytick={.00001,.0001,.001,.01,.1},
+    yticklabels={$10^{-5}$,$10^{-4}$,$10^{-3}$,$10^{-2}$,$10^{-1}$},
+  },
+  curve/.style={maxent,line width=.75pt,mark=*,mark size=1.12pt},
+  prior/.style={black!50,dashed,line width=.65pt,mark=none},
+  hardcurve/.style={hard,line width=.6pt,dash pattern=on 2pt off 1.2pt,
+                    mark=triangle*,mark size=1.45pt,mark options={solid}},
+  filtered/.style={only marks,unbounded coords=discard,filter discard warning=false},
+  largeshift/.style={filtered,black,mark=*,mark size=1.53pt,
+    mark options={draw=white,fill=black,line width=.33pt},
+    x filter/.expression={\thisrow{SNR} > 1 ? x : nan}},
+  smallshift/.style={filtered,black,mark=*,mark size=1.33pt,
+    mark options={draw=black,fill=white,line width=.55pt},
+    x filter/.expression={\thisrow{SNR} > 1 ? nan : x}},
+  errorline/.style={foerror,line width=.85pt,mark=none,const plot mark mid},
+  chosen/.style={filtered,maxent,mark=o,line width=.8pt,mark size=2.6pt,
+    x filter/.expression={\thisrow{selected} == 1 ? x : nan}},
+}
+
+% #1 is the panel and table name, #2 its left edge, #3 the observable.
+\newcommand{\panel}[3]{%
+ \begin{axis}[ymode=log,scan axes,scan upper,#1,at={(#2pt,137pt)},title={#3}]
+   \pgfplotstableread{depth_#1.dat}\data
+   \pgfplotstablegetelem{0}{prior}\of{\data}
+   \edef\baseline{\pgfplotsretval}
+   \addplot[prior,domain=0:21,samples=2] {\baseline};
+   \def\current{#1}\def\last{recoil}\ifx\current\last
+    \addplot[hardcurve] table[x=D,y=hard] {\data};
+   \fi
+   \addplot[curve] table[x=D,y=median] {\data};
+   \addplot[chosen] table[x=D,y=median] {\data};
+ \end{axis}
+ \begin{axis}[ymode=log,scan axes,scan lower,#1,at={(#2pt,29pt)}]
+   \pgfplotstableread{depth_#1.dat}\data
+   \addplot[errorline] table[x=D,y=error] {\data};
+   % Half-step extensions to the outer boundaries of the integer degrees.
+   \pgfplotstablegetrowsof{\data}
+   \edef\nlast{\pgfplotsretval}
+   \foreach \n in {1,\nlast}{
+     \pgfplotstablegetelem{\number\numexpr\n-1\relax}{error}\of{\data}
+     \edef\temp{\noexpand\draw[foerror,line width=.85pt]
+        (axis cs:\n-.5,\pgfplotsretval)--(axis cs:\n+.5,\pgfplotsretval);}
+     \temp}
+   \addplot[largeshift] table[x=D,y=shift] {\data};
+   \addplot[smallshift] table[x=D,y=shift] {\data};
+   \addplot[chosen] table[x=D,y=shift] {\data};
+ \end{axis}
+}
+\begin{document}
+\begin{tikzpicture}[font=\fontsize{8}{9.6}\selectfont]
+\path[use as bounding box] (0,0) rectangle (430pt,257pt);
+
+% Spectrum legend.
+\draw[maxent,line width=.75pt] (46pt,249pt)--(62pt,249pt);
+\fill[maxent] (54pt,249pt) circle[radius=1.25pt];
+\node[anchor=west] at (63pt,249pt) {MaxEnt};
+\draw[black!50,dashed,line width=.65pt] (123pt,249pt)--(139pt,249pt);
+\node[anchor=west] at (140pt,249pt) {LO+PS prior};
+\draw[maxent,line width=.8pt] (231pt,249pt) circle[radius=2.6pt];
+\node[anchor=west] at (235pt,249pt) {selected $D$};
+\draw[hard,line width=.6pt,dash pattern=on 2pt off 1.2pt]
+  (306pt,249pt)--(322pt,249pt);
+\fill[hard] (314pt,250.8pt)--(315.6pt,248.1pt)--(312.4pt,248.1pt)--cycle;
+\node[anchor=west] at (323pt,249pt) {MaxEnt, hard $q_T$ bins};
+
+% Input moment legend.
+\fill[black] (42pt,126.5pt) circle[radius=1.4pt];
+\draw[black,line width=.55pt] (47pt,126.5pt) circle[radius=1.35pt];
+\node[anchor=west] at (51pt,126.5pt) {shift $|\mu_D^\mathrm{FO}-\mu_D^p|$};
+\draw[foerror,line width=.85pt] (144pt,125.1pt)--(152pt,125.1pt)--(152pt,127.9pt)--(160pt,127.9pt);
+\node[anchor=west] at (161pt,126.5pt) {fixed-order uncertainty $\sigma^\mathrm{FO}(\mu_D)$};
+\fill[black] (312pt,126.5pt) circle[radius=1.4pt];
+\node[anchor=west] at (316pt,126.5pt) {$\mathrm{SNR}_D>1$};
+\draw[black,line width=.55pt] (374pt,126.5pt) circle[radius=1.35pt];
+\node[anchor=west] at (378pt,126.5pt) {$\mathrm{SNR}_D\leq 1$};
+
+\node[rotate=90,align=center] at (10pt,180.5pt) {median absolute\\deviation [\%]};
+\node[rotate=90,align=center] at (10pt,72.5pt) {moment shift\\and uncertainty};
+\node at (233pt,7pt) {polynomial degree $D$};
+
+\panel{mass}{43}{$m_{\ell\ell}\quad(D_{\mathrm{sel}}=12)$}
+\panel{rapidity}{151}{$|y_{\ell\ell}|\quad(D_{\mathrm{sel}}=11)$}
+\panel{recoil}{259}{$q_T\quad(D_{\mathrm{sel}}=16)$}
+\end{tikzpicture}
+\end{document}

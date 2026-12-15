@@ -7,10 +7,10 @@ import numpy as np
 
 from ._files import _new_output
 from .basis import cheb, umap
-from .constraints import _window_edges, _window_fn, profile_w
+from .constraints import _moment_degrees, _positive_integer, _window_fn, profile_w
 from .provenance import canonical_json, json_value
 from .numerical import covariance_matrix
-from .targets import _definitions, _joint_maps
+from ._config import _definitions, _joint_maps, _window_edges
 
 
 def _id(value, label):
@@ -19,45 +19,18 @@ def _id(value, label):
     return value
 
 
-def _positive_integer(value, label):
-    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, np.integer)) or value < 1:
-        raise ValueError(f"{label} must be a positive integer")
-    return int(value)
-
-
 class _Measurements:
     """The raw integrals and the denominator of each reported target."""
 
     def __init__(self, config, orders, degrees):
         self.config = _joint_maps(config)
-        roles = _definitions(self.config)
-        if orders is not None:
-            orders = _positive_integer(orders, "orders")
-        if not isinstance(degrees, dict) or set(degrees) - set(roles):
-            raise ValueError("degrees must name declared observable IDs")
-        self.degrees = {}
+        _definitions(self.config)
+        self.degrees = _moment_degrees(self.config, orders, degrees)
         self.labels = ["fiducial"]
         self.entries = [(None, None, None)]
         self.denominators = [-1]
         for role in ("born", "recoil", "mixed"):
             for name, spec in sorted(self.config.get(role, {}).items()):
-                if role == "mixed":
-                    n = spec["n"]
-                    all_degrees = degrees.get(name, [(i, j) for i in range(1, n + 1) for j in range(1, n + 1)])
-                    actual = []
-                    for pair in all_degrees:
-                        if not isinstance(pair, (tuple, list)) or len(pair) != 2:
-                            raise ValueError(f"{name}: specify an ordered degree pair for each product")
-                        pair = tuple(_positive_integer(d, name) for d in pair)
-                        if max(pair) > n:
-                            raise ValueError(f"{name}: a degree exceeds the configured joint order")
-                        actual.append(pair)
-                else:
-                    default = orders or (12 if role == "born" else 20)
-                    actual = [_positive_integer(d, name) for d in degrees.get(name, range(1, default + 1))]
-                if not actual or len(set(actual)) != len(actual):
-                    raise ValueError(f"{name}: supply a nonempty set of distinct degrees")
-                self.degrees[name] = sorted(actual)
                 window = role == "recoil" or (role == "mixed" and any((spec.get("profile") or {}).values()))
                 denominator = 0
                 if window:
@@ -107,7 +80,7 @@ class _Measurements:
                     if role == "recoil":
                         window = profile_w(value, *_window_edges(spec.get("profile"), lo, hi))
                         columns.append(window)
-                        lo = spec.get("soft_lo", max(lo, 1e-6))
+                        lo = spec.get("soft_lo", lo)
                     tower = cheb(umap(value, lo, hi, spec["map"]), max(orders))
                     columns.extend(window * tower[:, degree] for degree in orders)
         return np.column_stack(columns)
@@ -130,6 +103,17 @@ class _Measurements:
         jacobian[rows, rows] = 1 / raw[denominators]
         jacobian[rows, denominators] -= raw[rows] / raw[denominators]**2
         transformed = jacobian @ covariance @ jacobian.T
+        # If a measurement is constant inside its window, its conditional
+        # variance cancels. A zero variance also implies zero covariances.
+        # Test cancellation against the separate numerator and denominator
+        # contributions so a small, well-resolved variance is retained.
+        scale = (abs(jacobian) @ np.sqrt(np.maximum(covariance.diagonal(), 0.)))**2
+        variance = transformed.diagonal()
+        if np.any(variance < -1.e-10 * scale):
+            raise ValueError("negative variance after normalizing the booked integrals")
+        constant = variance <= 128 * np.finfo(float).eps * scale
+        transformed[constant, :] = 0.
+        transformed[:, constant] = 0.
         return (transformed + transformed.T) / 2
 
     def target_rows(self, values, stat, scale, covariance):
@@ -176,8 +160,8 @@ class MomentAccumulator:
         self.scale_labels = tuple(_id(s, "scale label") for s in scale_labels)
         if not self.scale_labels or len(set(self.scale_labels)) != len(self.scale_labels):
             raise ValueError("supply distinct scale_labels with the central choice first")
-        self._config = deepcopy(config)
         self._plan = _Measurements(config, orders, {} if degrees is None else degrees)
+        self._config = deepcopy(self._plan.config)
         self.raw_labels = self._plan.labels
         self.count = 0
         self._last_id = -1
@@ -279,6 +263,7 @@ class MomentAccumulator:
             if meta["schema"] != "maxent.grouped.v1":
                 raise ValueError("unsupported grouped booking file")
             settings = ("config", "job_id", "channel", "degrees", "scale_labels", "unit", "keep_groups", "selection")
+            meta["config"] = _joint_maps(meta["config"], booking=False)
             book = cls(**{key: meta[key] for key in settings})
             if list(book.raw_labels) != meta["raw_labels"]:
                 raise ValueError("stored raw labels differ from the observable definitions")

@@ -31,6 +31,9 @@ def test_selection_report_includes_skipped_degrees_and_explicit_products(tmp_pat
         rows = json.loads(str(fitted["constraint_checks_json"]))["prefit"]
         assert [(r["degree"], r["retained"]) for r in rows] == [(1, True), (4, False), ([1, 1], True)]
         assert rows[-1]["snr"] == pytest.approx(0., abs=1e-12)
+        assert rows[0]["prior_error"] == pytest.approx(x.std() / np.sqrt(len(x)))
+        assert rows[-1]["prior_error"] == pytest.approx((x*y).std() / np.sqrt(len(x)))
+        assert "Prior MC error" in display
 
 
 def test_invalid_prior_rejected_before_native_calculation(tmp_path, monkeypatch, capsys):
@@ -50,3 +53,14 @@ def test_invalid_prior_rejected_before_native_calculation(tmp_path, monkeypatch,
         main(["match", str(prior), str(setup), str(dest)])
     assert "strictly positive" in capsys.readouterr().err
     assert not dest.exists()
+
+
+def test_fit_warns_when_convergence_leaves_large_residual(tmp_path, capsys):
+    prior = tmp_path / "prior.npz"
+    x = np.linspace(-1., 1., 400)
+    np.savez(prior, weight=np.ones_like(x), x=x)
+    targets = tmp_path / "table.json"
+    targets.write_text(json.dumps(dict(config=dict(born={"x": dict(map="lin", range=[-1, 1])}),
+                                       moments=[dict(observable="x", degree=1, value=.2, error=1.e-7)])))
+    main(["fit", str(prior), str(targets), str(tmp_path / "out.npz")])
+    assert "central, x_T1 has residual" in capsys.readouterr().out

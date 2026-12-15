@@ -14,9 +14,8 @@ import numpy as np
 
 from ._files import _new_output
 from .booking import MomentAccumulator, _Measurements, merge_bookings
-from .constraints import _window_edges
+from ._config import _fields, _window_edges
 from .provenance import canonical_json, content_hash, file_hash
-from .targets import _fields
 
 
 def _block(card, name):
@@ -81,7 +80,7 @@ def _measurements(setup):
                 if role == "recoil":
                     lo, hi = limits
                     window = _window_edges(spec.get("profile"), lo, hi)
-                    limits = (spec.get("soft_lo", max(lo, 1e-6)), hi)
+                    limits = (spec.get("soft_lo", lo), hi)
             rows.append(_axis_row(native, power, limits, mapping, window, fallback))
     if set(axes) != used:
         raise ValueError("axes must map exactly the event columns in config to their NNLOJET names")

@@ -55,6 +55,10 @@ For a four-vector `(px, py, pz, E)`, use transverse momentum
   `sqrt(2*pT_l*pT_nu*(1-cos(Delta_phi)))`. Keep signed `eta_l` and `pt_l` for
   lepton predictions. The [new W-study runner](../examples/w_joint_refinement.py)
   also shows this extraction explicitly for lepton/neutrino four-vector arrays.
+  To study recoil and polarization together, use the [spin analysis](W_CONSTRAINT_TUTORIAL.md).
+  Start with events passing the baseline selection. Supply unique `event_id`
+  values, positive `weight` and two arrays `l_born` and `nu` with components
+  `(px, py, pz, E)` in GeV. Run the two charges separately.
 - **Higgs:** take the on-shell Higgs four-vector to obtain `abs(y)` and `pT_H`.
   Fit the inclusive sample, then apply decay or analysis cuts using the resulting
   event weights. Retain the decay products, jet observables and branching-fraction

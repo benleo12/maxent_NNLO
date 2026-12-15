@@ -42,7 +42,7 @@ def umap(x, lo, hi, kind):
         t, tl, th = f(np.clip(x, lo, hi)), f(lo), f(hi)
         return 2 * (t - tl) / (th - tl) - 1
     if kind == 'log':
-        lo = max(lo, 1e-6)
+        lo = lo if lo > 0 else 1e-6
         xx = np.clip(x, lo, hi)
         return 2 * (np.log(xx) - np.log(lo)) / (np.log(hi) - np.log(lo)) - 1
     if kind != 'lin':

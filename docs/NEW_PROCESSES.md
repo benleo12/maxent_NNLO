@@ -29,8 +29,10 @@ Each `value` is the normalized average of the polynomial. Give its absolute nume
 
 Define each ID once in `config`. A Born or recoil ID is the input event column.
 For a joint ID, supply the two column names in the same order as the degree pair.
-The joint block inherits their maps. For an axis that appears only in a joint block,
-declare its interval and map under the block's `range` and `map` objects.
+Each product uses the coordinates of its two axes. To use a different
+interval in a product, declare its `range` explicitly in that block. For an
+axis used only in products, give both the interval and map under `range` and
+`map`. Always use the intervals of the **calculated** moments.
 
 ```json
 {
@@ -55,9 +57,11 @@ constraint. Supply target rows in any order. Automatic selection keeps the suppl
 degrees up to the highest one it resolves against the prior. It needs an
 `error` per central tower moment. To impose every supplied degree yourself, set
 `"moment_selection":false` inside `config`. You may then omit the errors for a
-whole tower. Input variations are refitted at the same degrees and can omit their
-errors. A windowed or joint target may also require its fixed-order window fraction. Use `lin`, `log` or
-`["bw", pole_mass, width]`. The coordinates clip to the declared interval.
+whole tower. Input variations are refitted at the same degrees. Hard constraints
+can omit errors on these variations. Soft constraints need the errors of each
+member. Use `lin`, `log` or `["bw", pole_mass, width]`. The logarithmic map
+requires a positive interval and the Breit–Wigner map a nonnegative mass range.
+The coordinates clip to the declared interval.
 `T_n(cos θ) = cos(nθ)` defines the Chebyshev convention.
 
 For recoil, a smooth window can turn on fixed order above the singular region.
@@ -68,6 +72,76 @@ alongside the Born definitions. For this tower, each supplied moment is
 holds for a joint block carrying a window on either axis. Fixed-order booking and
 reweighting use the same map, window and endpoints. The paper documents the physics
 choice of transition for each process.
+
+The recoil window rises from zero at `a` to one at `b` and cuts off at `c`.
+For a recoil spectrum, omitting `c` places this cut at the upper map endpoint.
+It must be at least as large as `b`. Set `"c": null` for no upper cut, or
+give `d > c` for a smooth fall to zero between `c` and `d`. Use `"inherit"`
+to apply the same window in a product. An independently specified product
+window with no `c` has no upper cut.
+
+## Products with a recoil window
+
+Suppose you want to constrain a rapidity distribution at high transverse
+momentum as well as the inclusive rapidity and recoil spectra. Use a direct
+windowed recoil constraint and the same window for the products. The
+following is a complete observable definition for the three columns
+`weight`, `y_abs` and `pt` (in GeV).
+
+```json
+{
+  "born": {"y_abs": {"range": [0, 3], "map": "lin"}},
+  "recoil": {
+    "pt": {
+      "range": [20, 500], "map": "log", "transition": "windowed",
+      "profile": {"a": 20, "b": 40, "c": 500}
+    }
+  },
+  "mixed": {
+    "y_pt": {
+      "observables": ["y_abs", "pt"], "n": 2,
+      "profile": {"pt": "inherit"}, "include_rate": false
+    }
+  }
+}
+```
+
+Choose the degrees in a separate file `degrees.json`.
+
+```json
+{"y_abs": [1, 2], "pt": [1, 2, 3], "y_pt": [[1, 0], [1, 1]]}
+```
+
+The first product measures rapidity in the recoil window. Its second
+polynomial is one, but its window still multiplies the event. The second
+product also depends on the recoil within that window. Both conditional
+averages need the same window fraction as the recoil spectrum. In a table
+you supply yourself, give that fraction under both `rates.pt` and
+`rates.y_pt`. Here `include_rate` is false because the recoil spectrum
+already fixes the fraction. Keep the default when the product uses a distinct
+window, for instance the product of two jet windows.
+
+Set the product profile of each coupled recoil axis explicitly. Use
+`"inherit"` for the same window, an object for a different one, or `null`
+for an unwindowed axis. Coupled recoil spectra use `"transition": "windowed"`.
+The default blended spectrum has a prior contribution in the transition
+region and need not be consistent with a direct product constraint.
+For a blend, the fixed-order window fraction must be strictly between zero
+and one, and the prior must have a nonzero complementary contribution.
+The direct window prescription also permits a fraction of one.
+
+For independent integration records, save the first block as
+`observables.json` and run
+
+```sh
+maxent-upgrade moments observables.json fixed_order.npz targets.json --degrees degrees.json
+maxent-upgrade fit prior.npz targets.json upgraded.npz
+maxent-upgrade check upgraded.npz --bins pt 0 20 40 100 200 500
+```
+
+For a new NNLOJET calculation put the two objects under `config` and
+`degrees` in the calculation file. The integration supplies the window
+fractions and their statistical correlations with the moments.
 
 ## Book targets or supply the numbers
 
@@ -144,7 +218,7 @@ maxent-upgrade check dy_weights.npz
 maxent-upgrade check dy_weights.npz --source scale --member "muR = 2 m_ll, muF = 2 m_ll"
 ```
 
-The first command gives the prior mean, fixed-order mean, assigned error, their difference in units of that error (SNR), and the decision for every supplied degree. For individual spectra the default retains all supplied degrees through the highest with SNR above one, with at least one degree for recoil. Explicitly supplied products are imposed as a set. Their individual SNR values do not test a correlated set of moments. The last command uses a scale label from the absolute-rapidity example. Each
+The selection report gives both means, their errors and the decision for every supplied degree. The signal-to-noise ratio (SNR) divides the absolute shift by the fixed-order error. The separate prior error assumes independent events. It gives a check on finite prior statistics and does not enter the selection rule. For individual spectra the default retains all supplied degrees through the highest with SNR above one, with at least one degree for recoil. Explicitly supplied products are imposed as a set. Their individual SNR values do not test a correlated set of moments. The last command uses a scale label from the absolute-rapidity example. Each
 report compares the prior and fitted averages of the **same measurement function**
 with its target. A windowed row shows the mean of the window times the polynomial
 over the full fiducial sample. A blended row includes the complementary prior
@@ -154,10 +228,29 @@ also apply to an output normalized in pb.
 
 The NPZ field `constraint_checks_json` stores the central rows and each source's
 labeled variation rows. Each row identifies its observable, degree, measurement
-kind and hard or soft treatment. `input_error` gives the supplied total error
-in feature units. For a target depending on both a window moment and its fraction,
-the report includes the covariance between the moment and its window fraction when supplied by the integration, and evaluates scale changes coherently. With only marginal errors available it combines them in quadrature at fixed prior. An
-unavailable error appears as `null` in the file and a dash in the display.
+kind and hard or soft treatment. `input_error` gives the total error in
+the same units as the constraint. Where the fit reports a separate numerical
+uncertainty, `integration_error` appears under **MC error**. The fit warns
+when a hard constraint misses its target by more than this error, using the
+total error when no separate estimate is available. The warning ignores
+absolute residuals below `1e-12`.
+
+For a windowed moment or a blend, give `stat_error` on both the conditional
+moment and its window fraction. Supply their statistical covariance as
+`covariance_with_rate` on the moment row when available. For each entry in
+`variations.scale` that supplies moments, the fit varies the moment and
+fraction together. The scale error is half the range of the resulting
+targets, including the central one, at fixed prior. Tables booked from
+records or grouped contributions use this common half-range with each
+member's own integration error. This affects the widths of soft constraints
+when `"soft_errors": "total"` is selected.
+
+With both statistical errors and paired scales, the fit assumes independent
+statistical errors if the covariance is missing. The check records this
+assumption in `input_error_model`. Without paired scales, any remaining
+nonstatistical errors enter in quadrature. If either statistical error is
+unknown, omit the covariance. The fit then combines the two marginal total
+errors in quadrature, even when scale variations are present.
 A joint significance test needs the integration covariance.
 
 For hard constraints the package checks whether a weighted average of the actual
@@ -165,8 +258,9 @@ prior events could give the requested values. A contradiction may involve a
 linear combination of moments even when each target lies inside its own range.
 A separating bound is checked on every event before rejecting a target. A
 nonconstant feature exactly at its minimum or maximum would require zeroing
-events away from that endpoint. The numerical convex-hull check can also be
-inconclusive, in which case the package reports that status. A larger shower sample may fill a missing region. To fit fewer moments, change `degrees` for a new calculation or supply `--max-degree OBS N` for a released calculation. This changes the constraints and is recorded with the weights. A feasible target can retain a residual from the regularized fit. Inspect the achieved values in
+events away from that endpoint. A target on a slanted face of the convex
+hull can have the same problem. The support test checks nonnegative
+feasibility. It warns when it identifies a boundary, and can be inconclusive. A larger shower sample may fill a missing region. To fit fewer moments, change `degrees` for a new calculation or supply `--max-degree OBS N` for a released calculation. This changes the constraints and is recorded with the weights. A feasible target can retain a residual from the regularized fit. Inspect the achieved values in
 the saved check. Gaussian soft targets with positive widths can trade agreement
 for a smaller change to the prior.
 

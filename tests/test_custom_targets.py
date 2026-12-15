@@ -192,3 +192,84 @@ def test_sparse_recoil_only_imposes_named_polynomial_in_the_window(transition):
     assert "pt_T3" in fit.report["feature_names"]
     assert "pt_T1" not in fit.report["feature_names"]
     assert fit.max_pull < 1e-6
+
+
+def test_identical_signed_central_and_scale_records_keep_same_rate():
+    # In single precision, summing the three signed records would give zero.
+    w = np.array([1.e8, 1., -1.e8], dtype=np.float32)
+    records = dict(weight=w, x=np.full(len(w), .5), weight_scales=np.stack([w, w]))
+    config = dict(born={"x": dict(map="lin", range=[0., 1.])})
+    table = book_targets(records, config, orders=1, cross_section_pb=10.)
+    assert table["variations"]["scale"][0]["cross_section_pb"] == 10.
+
+
+@pytest.mark.parametrize("transition", ["windowed", "blend", "joint"])
+@pytest.mark.parametrize("missing", [None, "moment", "fraction", "both"])
+def test_paired_scales_without_covariance(transition, missing):
+    x = np.linspace(0., 2., 400, endpoint=False)
+    prior = dict(x=x, y=np.sin(31*x), weight=np.ones_like(x))
+    config = dict(moment_selection=False, soft_constraints=True, soft_errors="total")
+    if transition == "joint":
+        config["mixed"] = {"xy": dict(observables=["x", "y"], n=1,
+                                      map={"x": "lin", "y": "lin"},
+                                      range={"x": [1., 2.], "y": [-1., 1.]},
+                                      profile={"x": dict(a=1., b=1., c=2.)})}
+        name, degree = "xy", [0, 1]
+    else:
+        config["recoil"] = {"x": dict(range=[1., 2.], map="lin", transition=transition)}
+        name, degree = "x", 1
+
+    moment_error, rate_error = np.hypot(.003, .025), np.hypot(.004, .05)
+
+    def member(r, m):
+        moment = dict(observable=name, degree=degree, value=m, error=moment_error)
+        fraction = dict(value=r, error=rate_error)
+        if missing not in ("moment", "both"):
+            moment["stat_error"] = .003
+        if missing not in ("fraction", "both"):
+            fraction["stat_error"] = .004
+        return dict(moments=[moment], rates={name: fraction})
+
+    # r*m is unchanged. In the blend the complement has T1 = -1, so
+    # the change in (1-r) contributes a scale half-range of .05.
+    table = dict(config=config, **member(.5, .2),
+                 variations={"scale": [dict(label="up", **member(.4, .25))]})
+    fit = fit_targets(prior, table)
+    checks = fit.constraint_checks
+    for rows, r, m in [(checks["central"], .5, .2),
+                       (checks["variations"]["scale"][0]["constraints"], .4, .25)]:
+        row = rows[1]
+        dr = m + 1. if transition == "blend" else m
+        if missing is None:
+            stat = np.hypot(r*.003, dr*.004)
+            expected = np.hypot(stat, .05 if transition == "blend" else 0.)
+            assert row["integration_error"] == pytest.approx(stat)
+            assert row["input_error_model"] == "independent statistical errors and coherent scales"
+        else:
+            expected = np.hypot(r*moment_error, dr*rate_error)
+            assert "integration_error" not in row
+        assert row["input_error"] == pytest.approx(expected)
+    assert fit.central.report["soft"]["sigma"][1] == pytest.approx(checks["central"][1]["input_error"])
+
+@pytest.mark.parametrize("varied", [False, True])
+def test_blend_requires_a_nonzero_complement_on_every_member(varied):
+    prior = dict(pt=np.linspace(.25, 3.75, 150), weight=np.ones(150))
+    table = dict(config=dict(recoil={"pt": {"range": [1., 4.], "map": "lin"}}),
+                 moments=[dict(observable="pt", degree=1, value=.1, error=.001)],
+                 rates={"pt": dict(value=1., error=.001)})
+    if varied:
+        table["variations"] = {"scale": [dict(label="up", rates=table["rates"],
+                                             moments=table["moments"])]}
+        table["rates"] = {"pt": dict(value=.65, error=.001)}
+    with pytest.raises(ValueError, match="a blend requires"):
+        fit_targets(prior, table)
+
+
+def test_full_direct_window_over_entire_sample_is_allowed():
+    prior = dict(pt=np.linspace(1.25, 3.75, 150), weight=np.ones(150))
+    config = dict(recoil={"pt": dict(range=[1., 4.], map="lin", transition="windowed")},
+                  moment_selection=False)
+    table = book_targets(prior, config, orders=1)
+    assert table["rates"]["pt"]["value"] == 1.
+    fit = fit_targets(prior, table)
+    np.testing.assert_allclose(fit.central.weights, 1. / len(prior["pt"]))

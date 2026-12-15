@@ -33,9 +33,19 @@ predicted distributions.
 If accumulated recoil moments use a wider map interval, the moments for the
 fitted interval are obtained by an exact linear transformation of the
 polynomials. Applying it to every integration run and scale member also
-transforms the input errors consistently. The independent W and jet studies
-accumulate their chosen measurement functions directly. The acoplanarity
-moments in the jet application come from integration of the binned NLO result.
+transforms the input errors consistently. A large change of interval at high degree can amplify small errors in the
+original integrals. Book the intended map directly whenever possible. The
+[degree scan](../examples/data/paper_distributions/drell_yan/source/README.md)
+shows the effect on the Drell–Yan recoil moments.
+
+The W spin study accumulates the chosen functions directly. For inclusive
+Z + jet, the individual jet spectra use log maps from 30 to 1000 GeV. The
+joint products retain the original 10 to 1000 GeV maps. Both windows rise
+from 30 to 60 GeV. The joint fit adds the product of the two windows as a
+rate constraint, plus all 16 products through degree four in each jet.
+The acoplanarity calculation averages each windowed polynomial in each NLO
+bin with a matrix-element-corrected shower sample, then uses the NLO bin rates.
+The last fit adds four moments and their window fraction.
 
 ## W constraint selection
 
@@ -112,12 +122,11 @@ prior counts and grid geometry until each group contains at least 25 prior
 events. The fixed groups give 2, 4, 6, 8, 16 or 28 independent shape constraints.
 The protocol records the strict-grid failures and the deterministic tie rule.
 
-Numerical errors in that refinement study use 256 shared resamples of prior
-events and training integrations, with all methods refitted. The subsequent
-separate-degree interpretation uses 128 resamples and includes independent
-reference fluctuations. The paper's correction figure uses the latter moment
-points and the former histogram points. Those two ensembles are not paired
-with each other. The original reference had already been examined when the
+The paper uses 256 common resamples for the four-moment fit per jet, its
+four extensions with product moments and every merged histogram. The prior
+and fits with one to three moments per jet use a separate set of 128.
+The uncertainties include the independent reference. Use paired differences
+only within each set. The original reference was already known when the
 follow-up scans were specified.
 
 The 19 common comparison cells have at least 50 prior events and contain about
@@ -129,10 +138,13 @@ shape within populated cells from about 2.4% to 4.4%. The twelve-constraint
 moment correction gives about 3.4%. These are not errors on every future cut
 acceptance. A sufficiently fine histogram is competitive in this example.
 
-The sparse-tail diagnostic is retained in the public results: extrapolating a
-resampled moment fit to an omitted extreme event can give a very large weight
-at that position. Precision in the populated cells does not establish precision
-there. Higher moment degrees can also increase the fluctuations.
+For the twelve-constraint fit the full-region RMS of the relative correction
+fluctuations reaches about 573%. An event near 857 and 660 GeV dominates
+when evaluated with fits to resamples that omit it. This figure describes
+extrapolation of the weight at a fixed original event, a different question
+from the sampling error on a physical rate. The populated-region study was
+added after this effect was identified. Higher degrees can also increase
+the fluctuations. See the [binned distributions](../examples/data/paper_distributions/zj/source/README.md).
 
 The [correction-origin archive](technical_notes/correction_origin/summary.json)
 adds the existing separate-degree results,

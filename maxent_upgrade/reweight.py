@@ -7,8 +7,9 @@ import warnings
 
 import numpy as np
 
+from ._config import _check_transitions, _resolve_shorthand, _transition, _window_edges
 from .basis import cheb as _cheb, umap as _umap
-from .constraints import chebyshev_moment, profile_w, resolved_order, _window_fn, _window_edges
+from .constraints import chebyshev_moment, profile_w, resolved_order, _window_fn
 from .result import UpgradeResult
 from .solver import _newton_maxent as _newton
 from .support import verify_support
@@ -29,17 +30,6 @@ _UPGRADE_KEYS = {"born", "recoil", "mixed", "followers", "weight_key", "moment_s
                  "soft_constraints", "soft_errors"}
 _HIST_ONLY_KEYS = {"band", "RELMAX", "DELTA", "WSIG", "CLIP", "MINSUP", "RSUP", "born_N",
                    "recoil_N", "snr_max_order", "snr_n_stat", "snr_seed"}
-# how a recoil tower meets the prior across its window (config['recoil'][obs]['transition'])
-_TRANSITIONS = ("blend", "windowed")
-_DEFAULT_TRANSITION = "blend"
-
-
-def _transition(rcfg, obs):
-    tr = rcfg.get("transition", _DEFAULT_TRANSITION)
-    if tr not in _TRANSITIONS:
-        raise ValueError(
-            f"config['recoil']['{obs}']['transition'] must be 'blend' or 'windowed', got {tr!r}")
-    return tr
 
 
 def _moment_snr(difference, error):
@@ -98,26 +88,7 @@ def _check_inputs(events, moments, config, wkey):
     if not recoil_cfg and not mixed_cfg and not born_cfg:
         raise ValueError(
             "config declares no constraint: give at least one of 'born', 'recoil', 'mixed'")
-    for o, rc in recoil_cfg.items():
-        _transition(rc, o)
-    # Joint moments are imposed in the windowed form only: a blended tower mixes prior and
-    # fixed order through its own window, while a joint moment is pure fixed order, so
-    # blended towers are in general inconsistent with fixed-order joint moments.  Every tower
-    # a joint block couples must therefore be windowed too.
-    for key, mc in mixed_cfg.items():
-        if not isinstance(mc.get("include_rate", True), (bool, np.bool_)):
-            raise ValueError(f"config['mixed'][{key!r}]['include_rate'] must be boolean")
-        if mc.get("transition", "windowed") != "windowed":
-            raise ValueError(f"config['mixed']['{key}']['transition'] = {mc['transition']!r}: joint blocks are "
-                             f"imposed in the windowed form only (blended towers are in general inconsistent with fixed-order joint moments)")
-        for o in mc["observables"]:
-            if o in recoil_cfg and _transition(recoil_cfg[o], o) == "blend":
-                raise ValueError(
-                    f"config['mixed']['{key}'] couples the recoil tower '{o}', whose transition is 'blend'. "
-                    f"Joint moments are imposed in the windowed form, and blended towers are in general "
-                    f"inconsistent with fixed-order joint moments: set config['recoil']['{o}']['transition'] = "
-                    f"'windowed' for every tower the block couples (load_moments does this for a table's joint "
-                    f"blocks)")
+    _check_transitions(config)
     need = list(born_cfg) + list(recoil_cfg) + \
         [o for m in mixed_cfg.values() for o in m["observables"]]
     _check_event_columns(events, need, wkey)
@@ -231,6 +202,7 @@ def upgrade(events, moments, config, *, check_support=False):
     UpgradeResult (see its docstring): weights, effN, effN_retained, closure, max_pull,
     moment_snr, chosen_moments, x_match, report; result.describe() prints a summary table.
     """
+    config = _resolve_shorthand(config)
     cfg = {**DEFAULTS, **config}
     wkey = cfg["weight_key"]
     born_cfg = config.get("born", {}) or {}
@@ -247,7 +219,7 @@ def upgrade(events, moments, config, *, check_support=False):
     mu = [1.0]
     names = ["norm"]
     measurements = [(None, None, "normalization", 0.0)]
-    correlated_errors = {}
+    integration_errors = {}
     SIG = [0.0]      # per-constraint target error (feature units); used only in soft mode
     # indices of the window-share constraints (a window rate, the share above a cut)
     SHARES = []
@@ -257,14 +229,14 @@ def upgrade(events, moments, config, *, check_support=False):
     towers = []     # towers: one row per tower for describe()
     soft = bool(cfg["soft_constraints"])
 
-    def record_prefit(name, degree, prior, target, error, used, rule):
+    def record_prefit(name, degree, prior, target, error, used, rule, prior_error):
         # Conditional window moments use their own denominator, as in the input table.
         snr = None
         if prior is not None and error is not None:
             value = float(_moment_snr(target - prior, error))
             snr = value if np.isfinite(value) else None
         prefit.append(dict(observable=name, degree=degree, prior=prior, target=float(target),
-                           error=error, snr=snr, retained=bool(used), rule=rule))
+                           error=error, snr=snr, retained=bool(used), rule=rule, prior_error=prior_error))
 
     def _soft_err(d, total_key):
         """Per-order width for the soft penalty: the Monte Carlo error by default."""
@@ -290,17 +262,30 @@ def upgrade(events, moments, config, *, check_support=False):
             return None
         return float(np.hypot(coefficient * (error or 0.), rate_coefficient * (rate_uncertainty or 0.)))
 
+    def direct_error(stat, total):
+        # A row supplied with only a total error uses it as a fallback width.
+        # Record a separate integration error only when it can be distinguished.
+        if stat is not None and (total is None or stat < total):
+            integration_errors[len(SIG) - 1] = (float(stat), None)
+
     def grouped_error(info, rate, moment, prior_part):
         # Effective target = (1 - r) * prior_part + r * moment. The shared run
         # covariance supplies the cross term that separate marginal errors lack.
         dr = moment - prior_part
         variance = (rate * info["moment_stat"])**2 + (dr * info["rate_stat"])**2 + 2 * rate * dr * info["cov"]
         stat = float(np.sqrt(max(0., variance)))
-        rates = np.asarray(info["scale_rates"])
-        varied = (1 - rates) * prior_part + rates * np.asarray(info["scale_moments"])
-        total = float(np.hypot(stat, np.ptp(varied) / 2))
+        if "scale_rates" in info:
+            rates = np.asarray(info["scale_rates"])
+            varied = (1 - rates) * prior_part + rates * np.asarray(info["scale_moments"])
+            other = np.ptp(varied) / 2
+            model = ("independent statistical errors and coherent scales" if info.get("assume_independent")
+                     else "moment-rate covariance and coherent scales")
+        else:
+            other = np.hypot(rate * info["moment_scale"], dr * info["rate_scale"])
+            model = "moment-rate covariance and independent nonstatistical errors"
+        total = float(np.hypot(stat, other))
         SIG[-1] = stat if cfg["soft_errors"] == "stat" else total
-        correlated_errors[len(SIG) - 1] = stat
+        integration_errors[len(SIG) - 1] = (stat, model)
         return total
 
     # ---- ONE rule for every tower -----------------------------------------
@@ -308,7 +293,8 @@ def upgrade(events, moments, config, *, check_support=False):
     # tower imposes them through its window w: blended with the prior across the window's
     # rise (transition 'blend', the default) or with the features masked by w ('windowed').
     def _impose(obs, lo_map, hi_map, mp, vals, errs, floor, sig=None, wprof=None, rate=1.0,
-                rate_sig=0.0, transition=None, lo_feat=None, hi_feat=None, hi_cut=None, degrees=None, rate_uncertainty=None, grouped=None):
+                rate_sig=0.0, transition=None, lo_feat=None, hi_feat=None, hi_cut=None, degrees=None,
+                rate_uncertainty=None, rate_stat=None, grouped=None):
         XL = np.asarray(events[obs], float)
         count = len(vals)
         errs = np.broadcast_to(errs, (count,)) if len(errs) else errs
@@ -326,11 +312,19 @@ def upgrade(events, moments, config, *, check_support=False):
         if wprof is not None:
             wpr = np.asarray(wprof, float)
             win = wpr > 0
-            mu_prior = (chebyshev_moment(XL[win], (w * wpr)[win], highest, lo_map, hi_map, mp)
-                        if win.any() else np.zeros(highest))
+            prior_x, prior_w = XL[win], (w * wpr)[win]
         else:
-            mu_prior = chebyshev_moment(XL, w, highest, lo_map, hi_map, mp)
-        mu_prior = mu_prior[degrees - 1]
+            prior_x, prior_w = XL, w
+        # The prior sampling error is a diagnostic. The degree prescription
+        # continues to use the quoted fixed-order error in the denominator.
+        if len(prior_x):
+            estimates = chebyshev_moment(prior_x, prior_w, highest, lo_map, hi_map, mp,
+                                         return_error=check_support)
+            if check_support:
+                estimates, prior_errors = estimates
+            mu_prior = estimates[degrees - 1]
+        else:
+            mu_prior = np.zeros(count)
         snr = (_moment_snr(vals - mu_prior, errs)
                if len(errs) else np.full(count, np.inf))
         snr_spectra[obs] = snr
@@ -345,9 +339,10 @@ def upgrade(events, moments, config, *, check_support=False):
         if check_support:
             rule = "specified" if fixed is not None or not do_sel else "individual spectrum"
             for i, degree in enumerate(degrees):
-                prior = float(mu_prior[i]) if wprof is None or win.any() else None
+                prior = float(mu_prior[i]) if len(prior_x) else None
                 error = float(errs[i]) if len(errs) else None
-                record_prefit(obs, int(degree), prior, vals[i], error, i < n_imposed, rule)
+                prior_error = float(prior_errors[degree - 1]) if len(prior_x) else None
+                record_prefit(obs, int(degree), prior, vals[i], error, i < n_imposed, rule, prior_error)
         chosen[obs] = n_imposed
         towers.append(dict(name=obs, kind="born" if wprof is None else transition,
                            map=mp if isinstance(mp, str) else mp[0],
@@ -364,12 +359,16 @@ def upgrade(events, moments, config, *, check_support=False):
         C = _cheb(u, int(degrees[n_imposed - 1]) if n_imposed else 0)
         if wprof is None:
             # -------- Born tower: the fixed-order moment over the full range --------
+            stat = moments["born"][obs].get("stat_errors")
             for i, n in enumerate(degrees[:n_imposed]):
                 F.append(C[:, n])
                 mu.append(float(vals[i]))
                 names.append(f"{obs}_T{n}")
                 SIG.append(float(sigv[i]))
-                measurements.append((obs, int(n), "born", float(errs[i]) if len(errs) else None))
+                error = float(errs[i]) if len(errs) else None
+                if stat is not None and i < len(stat):
+                    direct_error(stat[i], error)
+                measurements.append((obs, int(n), "born", error))
         elif transition == "blend":
             # -------- blend: the target density on this axis is the smooth mixture --------
             #     b(x) = (1 - w(x)) * cs * p(x) + w(x) * f(x),   cs = (1 - R) / (1 - R_p),
@@ -389,33 +388,39 @@ def upgrade(events, moments, config, *, check_support=False):
             R = float(rate)
             wprof = np.asarray(wprof, float)
             inside = np.ones(len(XL)) if hi_cut is None else (XL < float(hi_cut)).astype(float)
-            R_p = float((p * wprof).sum())
-            if R_p >= 1.0:
+            if not 0. < R < 1.:
+                raise ValueError(f"{obs}: a blend requires a fixed-order window fraction in (0, 1). "
+                                 "Use transition='windowed' for a direct window constraint.")
+            # Sum the complement directly. For a nearly full window, 1 - <w> can round to zero.
+            outside = p * (1. - wprof)
+            complement = outside.sum()
+            if complement <= 0.:
                 raise ValueError(f"the '{obs}' window holds every prior event (<w>_p = 1), so the blend has no "
                                  f"prior part to keep: use transition='windowed' for this tower")
-            cs = (1.0 - R) / (1.0 - R_p)
+            normalized = outside / complement
             for i, n in enumerate(degrees[:n_imposed]):
-                # <(1-w) T_n>_p below x_c
-                prior_part = float((p * (1.0 - wprof) * inside * C[:, n]).sum())
-                F.append(C[:, n] * inside)
-                mu.append(cs * prior_part + R * float(vals[i]))
+                feature = C[:, n] * inside
+                prior_mean = float((normalized * feature).sum())
+                F.append(feature)
+                mu.append((1. - R) * prior_mean + R * float(vals[i]))
                 names.append(f"{obs}_T{n}")
-                # d mu_n / dR = mu_n^{FO,w} - <(1-w) T_n>_p / (1 - R_p)
-                dR = float(vals[i]) - prior_part / (1.0 - R_p)
+                dR = float(vals[i]) - prior_mean
                 SIG.append(float(np.hypot(float(sigv[i]) * R, dR * float(rate_sig))))
                 error = effective_error(R, errs[i] if len(errs) else None, dR, rate_uncertainty)
                 if grouped and n in grouped:
-                    error = grouped_error(grouped[n], R, vals[i], prior_part / (1.0 - R_p))
+                    error = grouped_error(grouped[n], R, vals[i], prior_mean)
                 measurements.append((obs, int(n), "blend", error))
             above = 1.0 - inside
             if above.any():
-                P_above = float((p * above).sum())
+                tail_share = float((normalized * above).sum())
                 SHARES.append(len(names))
                 F.append(above)
-                mu.append(cs * P_above)
+                mu.append((1. - R) * tail_share)
                 names.append(f"{obs}_above")
-                SIG.append(float(P_above / (1.0 - R_p) * float(rate_sig)))
-                error = effective_error(0., None, P_above / (1.0 - R_p), rate_uncertainty)
+                SIG.append(tail_share * float(rate_sig))
+                error = effective_error(0., None, tail_share, rate_uncertainty)
+                if rate_stat is not None:
+                    direct_error(tail_share * rate_stat, error)
                 measurements.append((obs, None, "tail fraction", error))
         else:
             # -------- windowed: features masked by the window --------
@@ -441,6 +446,7 @@ def upgrade(events, moments, config, *, check_support=False):
             mu.append(R)
             names.append(f"{obs}_rate")
             SIG.append(float(rate_sig))
+            direct_error(rate_stat, rate_uncertainty)
             measurements.append((obs, None, "window fraction", rate_uncertainty))
 
     # Born observables: validity is the full fiducial range.
@@ -460,7 +466,7 @@ def upgrade(events, moments, config, *, check_support=False):
         XL = np.asarray(events[recoil_obs], float)
         xm = float(rc["x_match"])
         XHI = float(rc["x_hi"]) if "x_hi" in rc else float(rcfg["range"][1])   # the booked interval
-        soft_lo = float(rc.get("soft_lo", rcfg.get("soft_lo", max(rcfg["range"][0], 1e-6))))
+        soft_lo = float(rc.get("soft_lo", rcfg.get("soft_lo", rcfg["range"][0])))
         a, b, c, d = _window_edges(rcfg.get("profile"), xm, XHI)
         trans = _transition(rcfg, recoil_obs)
         windows[recoil_obs] = dict(x_match=xm, x_hi=XHI, rate=float(rc["rate"]),
@@ -475,7 +481,8 @@ def upgrade(events, moments, config, *, check_support=False):
         _impose(recoil_obs, soft_lo, XHI, rcfg.get("map", "log"), vals,
                 np.asarray(rc.get("window_errors", []), float), floor=1,
                 sig=_soft_err(rc, "window_errors"), wprof=wprof, rate=R, rate_sig=_rate_err(rc),
-                transition=trans, degrees=rc.get("degrees"), rate_uncertainty=rate_error(rc), grouped=rc.get("grouped_errors"),
+                transition=trans, degrees=rc.get("degrees"), rate_uncertainty=rate_error(rc),
+                rate_stat=rc.get("rate_stat"), grouped=rc.get("grouped_errors"),
                 lo_feat=(max(soft_lo, a) if blend else None),
                 hi_feat=(min(XHI, d) if (blend and smooth_top) else None),
                 hi_cut=(None if (not blend or c is None or smooth_top) else c))
@@ -499,25 +506,34 @@ def upgrade(events, moments, config, *, check_support=False):
         prof = mc.get("profile") or {}
         wxy = _window_fn(X, prof.get(ox)) * _window_fn(Y, prof.get(oy))
         rc = moments["mixed"][key]
-        Cx = _cheb(_umap(np.clip(X, ax, bx), ax, bx, mpx), mc["n"])
-        Cy = _cheb(_umap(np.clip(Y, ay, by), ay, by, mpy), mc["n"])
+        pairs = rc["values"]
+        Cx = _cheb(_umap(X, ax, bx, mpx), max((i for i, _ in pairs), default=0))
+        Cy = _cheb(_umap(Y, ay, by, mpy), max((j for _, j in pairs), default=0))
         R = float(rc["rate"])
         merr = rc.get("stat_errors" if cfg["soft_errors"] == "stat" else "errors") or {}
         prior_window = wxy @ p if check_support else None
         for (mm, nn), v in rc["values"].items():
             F.append(Cx[:, mm] * Cy[:, nn] * wxy)
             mu.append(float(v) * R)
-            names.append(f"{key}_T{mm}{nn}")
-            SIG.append(float(merr.get((mm, nn), 0.0)) * R)
+            suffix = f"{mm}{nn}" if max(mm, nn) < 10 else f"{mm}_{nn}"
+            names.append(f"{key}_T{suffix}")
+            rate_sig = _rate_err(rc) if prof.get(ox) or prof.get(oy) else 0.
+            SIG.append(float(np.hypot(merr.get((mm, nn), 0.) * R, v * rate_sig)))
             total = (rc.get("errors") or {}).get((mm, nn))
             if check_support:
                 prior = float(p @ F[-1] / prior_window) if prior_window > 0 else None
-                record_prefit(key, [mm, nn], prior, v, total, True, "supplied joint moment")
+                prior_error = None
+                if prior is not None:
+                    delta = p * (F[-1] - wxy * prior) / prior_window
+                    prior_error = float(np.sqrt(delta @ delta))
+                record_prefit(key, [mm, nn], prior, v, total, True, "supplied joint moment", prior_error)
             fraction_error = rate_error(rc) if prof.get(ox) or prof.get(oy) else 0.
             kind = "windowed joint" if prof.get(ox) or prof.get(oy) else "joint"
             error = effective_error(R, total, v, fraction_error)
             if (mm, nn) in rc.get("grouped_errors", {}):
                 error = grouped_error(rc["grouped_errors"][(mm, nn)], R, v, 0.)
+            elif kind == "joint":
+                direct_error((rc.get("stat_errors") or {}).get((mm, nn)), error)
             measurements.append((key, [mm, nn], kind, error))
         if (prof.get(ox) or prof.get(oy)) and mc.get("include_rate", True):
             SHARES.append(len(names))
@@ -525,6 +541,7 @@ def upgrade(events, moments, config, *, check_support=False):
             mu.append(R)
             names.append(f"{key}_rate")
             SIG.append(_rate_err(rc))
+            direct_error(rc.get("rate_stat"), rate_error(rc))
             measurements.append((key, None, "window fraction", rate_error(rc)))
         towers.append(dict(name=key, kind="joint", map="-", supplied=len(rc["values"]),
                            imposed=len(rc["values"]), fitted_degrees=[list(pair) for pair in rc["values"]], below=[]))
@@ -545,6 +562,9 @@ def upgrade(events, moments, config, *, check_support=False):
         if support.endswith("unresolved"):
             warnings.warn("Hard-target convex-hull membership is unresolved. Inspect the achieved moments.",
                           stacklevel=2)
+        elif support.startswith("on a support boundary"):
+            warnings.warn("The hard targets lie on a support boundary to numerical precision. "
+                          "An exact fit may require zero event weights. Check the residuals.", stacklevel=2)
     q, lam, ok = _newton(Phi, p, mu, l2=cfg["L2"], lam0=config.get("lam0"),
                          sigma=(sig if soft else None))
     if not ok or q is None:
@@ -571,8 +591,8 @@ def upgrade(events, moments, config, *, check_support=False):
     is_mom[0] = False
     is_mom[SHARES] = False
     worst = float(rel[is_mom].max()) if is_mom.any() else 0.0
-    # soft mode: the residual is by construction -sd r lam, i.e. a moment is met to within
-    # its own error; report (achieved - target)/sigma per constraint (nan where sigma = 0)
+    # Report the actual residual in units of the chosen input error. Neither
+    # a soft penalty nor numerical convergence guarantees a sub-unit pull.
     pulls = np.where(sig > 0, (ach - mu) / np.where(sig > 0, sig, 1.0), np.nan)
     effN = 1.0 / (len(q) * float((q ** 2).sum()))
     effN_retained = float((p ** 2).sum() / (q ** 2).sum())        # Kish(q) / Kish(p)
@@ -600,6 +620,8 @@ def upgrade(events, moments, config, *, check_support=False):
         # response  dO = Cov_q(O, Phi) H^{-1} dmu
         lam=np.asarray(lam, float), mu=mu.copy(),
         feature_names=list(names),
+        zero_error_residuals=[float(absolute_residual[i]) for i, (_, _, _, error) in enumerate(measurements)
+                              if i and integration_errors.get(i, (error, None))[0] == 0.],
         zero_target_residuals={names[i]: float(absolute_residual[i]) for i in np.flatnonzero(mu == 0)},
         soft=dict(enabled=soft, errors=cfg["soft_errors"], sigma=sig.copy(), pulls=pulls),
         towers=towers, shares=shares, q_over_p_range=(float(qp.min()), float(qp.max())),
@@ -614,9 +636,10 @@ def upgrade(events, moments, config, *, check_support=False):
                  input_error=error)
             for i, (name, (observable, degree, kind, error)) in enumerate(zip(names, measurements))
         ]
-        for i, statistical in correlated_errors.items():
-            report["constraints"][i].update(integration_error=statistical,
-                                            input_error_model="moment-rate covariance and coherent scales")
+        for i, (statistical, model) in integration_errors.items():
+            report["constraints"][i]["integration_error"] = statistical
+            if model is not None:
+                report["constraints"][i]["input_error_model"] = model
     if config.get("keep_features"):
         report["Phi"] = Phi
         report["p"] = p

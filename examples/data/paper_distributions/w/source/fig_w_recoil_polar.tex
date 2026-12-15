@@ -1,0 +1,66 @@
+% W acceptance contributions. plot_w.py supplies the cells and their colors.
+\documentclass[border=4.15bp]{standalone}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\usepackage{amsmath,tikz}
+\usetikzlibrary{patterns.meta}
+\input{w_palette.tex}
+\tikzset{
+  hatch/.style={pattern={Lines[angle=45,distance=4.8bp,line width=.4bp]},
+                pattern color=black!58},
+  annotation/.style={font=\fontsize{8}{10}\selectfont},
+  heading/.style={font=\fontsize{9}{10.5}\selectfont},
+  axislabel/.style={font=\fontsize{9}{10}\selectfont}}
+% Cell indices run from low to high in both angular bin and recoil.
+\newcommand{\cell}[6]{%
+  \definecolor{cellcolor}{HTML}{#3}%
+  \path[fill=cellcolor] (#1,#2) rectangle ++(1,1);
+  \ifnum#4=1
+    \path[hatch] (#1,#2) rectangle ++(1,1);
+  \fi
+  \node[annotation,text=#5,fill=cellcolor,inner xsep=1bp,inner ysep=1.15bp]
+    at (#1+.5,#2+.5) {$#6$};}
+\newcommand{\panel}[4]{%
+  \begin{scope}[shift={(#1bp,#2bp)},x=39bp,y=23bp]
+  \input{w_cells_#3_#4.tex}
+  \foreach \i in {1,2} {
+    \draw[white,line width=.65bp] (0,\i)--(3,\i) (\i,0)--(\i,3);}
+  \draw[black,line width=.45bp] (0,0) rectangle (3,3);
+  \end{scope}}
+\newcommand{\recoil}[2]{%
+  \begin{scope}[shift={(0,#1bp)},y=23bp]
+  \node[anchor=east] at (-3bp,.5)  {$[0,25)$};
+  \node[anchor=east] at (-3bp,1.5) {$[25,50)$};
+  \node[anchor=east] at (-3bp,2.5) {$[50,\infty)$};
+  \node[axislabel,rotate=90] at (-40bp,1.5) {$W^{#2}$, $q_T$ [GeV]};
+  \end{scope}}
+\begin{document}
+\begin{tikzpicture}[x=1bp,y=1bp,inner sep=0pt,font=\fontsize{8}{9.5}\selectfont]
+\node[heading] at (58.5,159) {LO+PS prior};
+\node[heading] at (187.5,159) {Production and polar angle};
+\node[heading] at (316.5,159) {Adding recoil--spin moments};
+\recoil{80}{+}\recoil{0}{-}
+\foreach \offset/\model in {0/P,129/R,258/RHS}{
+  \panel{\offset}{80}{WP}{\model}
+  \panel{\offset}{0}{WM}{\model}
+  \begin{scope}[shift={(\offset bp,0)},x=39bp]
+  \node at (.5,-8) {$[0,0.6]$};
+  \node at (1.5,-8) {$(0.6,0.7)$};
+  \node at (2.5,-8) {$[0.7,1]$};
+  \node[axislabel] at (1.5,-21) {$|\cos\theta^{*}|$};
+  \end{scope}}
+\begin{scope}[shift={(122,-39)}]
+  \shade[shading=acceptance](-108,0) rectangle (108,6);
+  \draw[line width=.4bp](-108,0) rectangle (108,6);
+  \foreach \i/\value in {-4/-1,-3/-0.75,-2/-0.5,-1/-0.25,0/0,1/+0.25,2/+0.5,3/+0.75,4/+1}{
+    \draw[line width=.35bp](27*\i,0)--(27*\i,-1.75);
+    \node[anchor=north,inner sep=2bp] at (27*\i,-1){$\value$};}
+  \node[axislabel] at (0,-18) {Prediction $-$ NNLO [percentage points]};
+\end{scope}
+\path[hatch] (252,-46) rectangle (270,-36);
+\draw[line width=.4bp] (252,-46) rectangle (270,-36);
+\node[anchor=west,align=left,font=\fontsize{8}{10}\selectfont] at (275,-41)
+      {Within one numerical\\standard error};
+\end{tikzpicture}
+\end{document}

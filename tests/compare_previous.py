@@ -4,7 +4,9 @@
 
 Runs on a compute host or CI. Both implementations receive the same synthetic
 inputs. The comparison covers Born, blended and windowed recoil constraints,
-joint moments, soft constraints and warm starts.
+joint moments, soft constraints and warm starts. The legacy solver takes
+marginal errors only. Match the effective widths explicitly in this comparison.
+The full correlated calculation is checked in test_grouped_booking.py.
 """
 from pathlib import Path
 import argparse
@@ -42,6 +44,18 @@ cases = [dict(born=born), dict(born=born, recoil={'x': recoil['x']}),
 saved = {}
 for i, config in enumerate(cases):
     moments = compute_fo_moments(fixed_order, config, n_max=4)
+    # Compare the same independent marginal errors on both sides. Previous
+    # versions had no window covariance and used R*sigma_m for joint widths.
+    for role in ("recoil", "mixed"):
+        for block in moments.get(role, {}).values():
+            block.pop("grouped_errors", None)
+    if sys.argv[4] == "old" and "mixed" in moments:
+        block = moments["mixed"]["xy"]
+        for degree, value in block["values"].items():
+            # Give the old solver a conditional uncertainty that produces
+            # the same error on R*m as the current marginal propagation.
+            error = block["stat_errors"][degree]
+            block["stat_errors"][degree] = np.hypot(error, value * block["rate_stat"] / block["rate"])
     for soft in (False, True):
         cfg = {**config, 'soft_constraints': soft}
         result = upgrade(events, moments, cfg)
@@ -67,7 +81,7 @@ def main():
     env.pop("PYTHONPATH", None)
     with tempfile.TemporaryDirectory() as temporary:
         for name, checkout in (("old", baseline), ("new", current)):
-            subprocess.run([sys.executable, "-c", PROBE, str(checkout), f"{temporary}/{name}.npz", str(args.events)],
+            subprocess.run([sys.executable, "-c", PROBE, str(checkout), f"{temporary}/{name}.npz", str(args.events), name],
                            cwd=temporary, env=env, check=True)
         with np.load(f"{temporary}/old.npz") as old, np.load(f"{temporary}/new.npz") as new:
             assert old.files == new.files

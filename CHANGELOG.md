@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Use `check --bins` to compare effective event counts and identify large weights in a chosen observable. The selection report includes prior sampling errors.
+- Request sparse degree pairs with a zero index, preserve the window on that axis and check product definitions before starting an integration. The joint jet maps and windows are visible in `inspect zj`.
+- Propagate the covariance of conditional moments and window fractions for independent weighted records. Retain additional supplied errors when there are no paired scale choices. Include the window fraction uncertainty in soft product constraints.
+- Accumulate event histograms directly in each bin, including uncertainty variations, to preserve small tails. Flag large residuals against integration errors and possible support boundaries.
+- Carry the scale component of an input uncertainty through soft fits at varied scales. Handle constant conditional moments in grouped integrations.
+- Supply the eleven paper figures with the archived inputs, updated reproduction instructions and editable LaTeX sources for the spin, jet and degree studies. Correct the transition uncertainty for the Higgs fiducial plots without changing their central predictions.
+
 ## 1.4.0
 
 - Match shower events using a supplied NNLOJET run card or a calculation distributed with the code. Book single and joint Chebyshev moments, retain completed integration runs and return weights for each scale.

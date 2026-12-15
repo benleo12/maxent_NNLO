@@ -1,0 +1,86 @@
+% The three data files are produced by the released source/export_asymmetry.py.
+\documentclass[border=2pt]{standalone}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\usepackage{amsmath,pgfplots}
+\usepgfplotslibrary{groupplots,fillbetween}
+\usetikzlibrary{calc}
+\pgfplotsset{compat=1.18}
+\definecolor{spin}{HTML}{B52230}
+\definecolor{basic}{HTML}{C77C0D}
+\tikzset{
+  priorline/.style={black!70,dash pattern=on 4pt off 2pt,line width=.85pt},
+  basicline/.style={basic,dash pattern=on 2.55pt off 1.1pt on .8pt off 1.1pt,line width=.92pt},
+  spinline/.style={spin,line width=.95pt}}
+\pgfplotsset{
+  width=41mm,scale only axis,xmin=0,xmax=2.5,xtick={0,1,2},
+  tick align=inside,tick pos=both,major tick length=2.3pt,
+  axis line style={line width=.45pt},tick style={line width=.4pt},
+  tick label style={font=\fontsize{8}{9.5}\selectfont},
+  label style={font=\fontsize{9}{10}\selectfont},
+  title style={font=\fontsize{9}{10}\selectfont},
+  unbounded coords=discard,filter discard warning=false,scaled y ticks=false,
+  /pgf/number format/fixed,
+  point/.style={black,only marks,mark size=1.45pt,line width=.5pt,
+    error bars/.cd,y dir=both,y explicit,error mark=none,
+    error bar style={line width=.6pt},/pgfplots/.cd},
+  % Avoid "only marks" on the uncertainty traces. It can restore mark=*.
+  baronly/.style={no markers,draw=none,
+    error bars/.cd,y dir=both,y explicit,error mark=none,
+    error bar style={draw=#1,line width=.7pt},/pgfplots/.cd},
+  upper/.style={height=33mm,ymin=.09,ymax=.31,ytick={.12,.18,.24,.30},
+    xticklabels=\empty},
+  lower/.style={height=16.5mm,ymin=.86,ymax=1.12,ytick={.9,1,1.1},
+    yticklabel style={/pgf/number format/precision=2},xlabel={$|\eta_\ell|$}}}
+\newcommand{\envelope}[3]{%
+  \addplot[const plot,name path=bandlo,draw=none] table[x=edge,y=#2lo]{w_asymmetry_#1.dat};
+  \addplot[const plot,name path=bandhi,draw=none] table[x=edge,y=#2hi]{w_asymmetry_#1.dat};
+  \addplot[fill=#3,draw=none] fill between[of=bandlo and bandhi];}
+\newcommand{\predictions}[2]{%
+  \envelope{#1}{basic#2}{basic!23}
+  \envelope{#1}{spin#2}{spin!20}
+  \addplot[const plot,priorline] table[x=edge,y=prior#2]{w_asymmetry_#1.dat};
+  \addplot[const plot,basicline] table[x=edge,y=basic#2]{w_asymmetry_#1.dat};
+  \addplot[const plot,spinline] table[x=edge,y=spin#2]{w_asymmetry_#1.dat};}
+\newcommand{\reference}[2]{%
+  \addplot[point,mark=square*,mark options={fill=white}]
+    table[x expr=\thisrow{center}+#2,y=reference,y error=referr]{w_asymmetry_#1.dat};}
+\newcommand{\ratios}[2]{%
+  \draw[black!50,line width=.45pt] (axis cs:0,1)--(axis cs:2.5,1);
+  \predictions{#1}{#2}
+  \addplot[baronly=basic] table[x expr=\thisrow{center}-.041,y=basic#2,y error=basic#2err]{w_asymmetry_#1.dat};
+  \addplot[baronly=spin] table[x expr=\thisrow{center}+.041,y=spin#2,y error=spin#2err]{w_asymmetry_#1.dat};}
+\newcommand{\foratio}[1]{%
+  \ratios{#1}{fo}
+  \addplot[baronly=black] table[x=center,y=unit,y error=ferr]{w_asymmetry_#1.dat};}
+\newcommand{\keyline}[1]{\tikz[baseline=-.5ex]\draw[#1](-8pt,0)--(8pt,0);}
+\begin{document}
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 3,horizontal sep=5mm,vertical sep=3mm}]
+\nextgroupplot[upper,title={$p_T^\ell>20\,\mathrm{GeV}$},ylabel={$A_\ell$}]
+\predictions{20}{}\reference{20}{.043}
+\addplot[point,mark=*,mark options={fill=black}]
+ table[x expr=\thisrow{center}-.043,y=data,y error minus=dlo,y error plus=dhi]{w_asymmetry_20.dat};
+\nextgroupplot[upper,title={$p_T^\ell>28\,\mathrm{GeV}$},yticklabels=\empty]
+\predictions{28}{}\reference{28}{0}
+\nextgroupplot[upper,title={$p_T^\ell>32\,\mathrm{GeV}$},yticklabels=\empty]
+\predictions{32}{}\reference{32}{0}
+\nextgroupplot[lower,ylabel={\shortstack{ratio to\\NNLO}},xlabel={},xticklabels=\empty]\foratio{20}
+\nextgroupplot[lower,yticklabels=\empty]\foratio{28}
+\nextgroupplot[lower,yticklabels=\empty]\foratio{32}
+\nextgroupplot[lower,ylabel={\shortstack{ratio to\\ATLAS}}]
+\envelope{20}{dexp}{black!16}\ratios{20}{data}
+\end{groupplot}
+\node[anchor=center,inner sep=0pt,font=\fontsize{8}{10}\selectfont] at
+  ($(group c2r2.south west)!.5!(group c3r2.south east)+(0,-17.5mm)$)
+ {\begin{tabular}{@{}l@{\hspace{4mm}}c@{\enspace}l@{}}
+  \keyline{priorline}\enspace LO+PS prior &
+  \tikz[baseline=-.5ex]\fill[black](0,0)circle(1.45pt); & ATLAS, $7\,\mathrm{TeV}$\\[2pt]
+  \keyline{basicline}\enspace Production and polar angle &
+  \tikz[baseline=-.5ex]\draw[black,fill=white,line width=.5pt](-1.45pt,-1.45pt)rectangle(1.45pt,1.45pt); & Independent NNLO\\[2pt]
+  \keyline{spinline}\enspace Adding recoil--spin moments &
+  \tikz[baseline=-.5ex]\draw[black,line width=.7pt](0,-3pt)--(0,3pt); & NNLO error at unity
+  \end{tabular}};
+\end{tikzpicture}
+\end{document}

@@ -50,7 +50,13 @@ def inspect(args):
     for name, spec in config.get("mixed", {}).items():
         print(
             f"  joint {name}: {spec['observables']}, {len(moments['mixed'][name]['values'])} moments")
-    print("\nThe solver selects the resolved moment orders for your prior.")
+        for axis in spec["observables"]:
+            profile = (spec.get("profile") or {}).get(axis)
+            print(f"    {axis}: map {spec['map'][axis]}, range {spec['range'][axis]}, "
+                  f"window {profile or 'none'}")
+        if any((spec.get("profile") or {}).values()) and spec.get("include_rate", True):
+            print("    The fit also imposes the joint window fraction.")
+    print("\nThe solver selects single-observable degrees and fits all supplied products.")
     sigma = released.sigma_fid(args.process)
     print(f"Target cross section: {sigma['value']:.6g} pb")
     if sigma.get("note"):

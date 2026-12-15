@@ -1,0 +1,368 @@
+\documentclass[border=0pt]{standalone}
+\usepackage{fix-cm,amsmath,tikz}
+\usetikzlibrary{patterns.meta}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=-1
+\definecolor{prior}{HTML}{888888}
+\definecolor{fo}{HTML}{000000}
+\definecolor{joint}{HTML}{B71727}
+\definecolor{aco}{HTML}{F0A133}
+\definecolor{blue}{HTML}{3578B8}
+\definecolor{separate}{HTML}{3578B8}
+\definecolor{sparse}{HTML}{ECECEC}
+\definecolor{ink}{HTML}{4D4D4D}
+\definecolor{hatch}{HTML}{D77F88}
+\definecolor{anglebar}{HTML}{C47B13}
+\definecolor{guide}{HTML}{BBBBBB}
+\definecolor{band}{HTML}{E0E0E0}
+\definecolor{faint}{HTML}{F2F2F2}
+
+\pgfdeclarehorizontalshading{jetmap}{100bp}{rgb(0bp)=(0.0196078,0.1882353,0.3803922);
+rgb(25bp)=(0.0196078,0.1882353,0.3803922);
+rgb(30bp)=(0.1294118,0.4000000,0.6745098);
+rgb(35bp)=(0.2627451,0.5764706,0.7647059);
+rgb(40bp)=(0.5725490,0.7725490,0.8705882);
+rgb(45bp)=(0.8196078,0.8980392,0.9411765);
+rgb(50bp)=(0.9686275,0.9686275,0.9686275);
+rgb(55bp)=(0.9921569,0.8588235,0.7803922);
+rgb(60bp)=(0.9568627,0.6470588,0.5098039);
+rgb(65bp)=(0.8392157,0.3764706,0.3019608);
+rgb(70bp)=(0.6980392,0.0941176,0.1686275);
+rgb(75bp)=(0.4039216,0.0000000,0.1215686);
+rgb(100bp)=(0.4039216,0.0000000,0.1215686)}
+\begin{document}
+\begin{tikzpicture}[x=1bp,y=1bp,inner sep=0pt,outer sep=0pt,line join=miter,line cap=butt]
+\path[use as bounding box](0.00000,0.00000) rectangle (428.59300,188.00000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{8.8bp}{10.296bp}\selectfont] at (159.00000,181.00000) {Prediction / LO $Z+2$ jets};
+\shade[shading=jetmap](49.00000,165.40000) rectangle (269.00000,172.20000);
+\path[draw=black,line width=.40bp](49.00000,165.40000) rectangle (269.00000,172.20000);
+\draw[black,line width=.45bp](49.00000,165.40000)--(49.00000,167.50000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.8bp}{9.126bp}\selectfont] at (49.00000,158.90000) {0.2};
+\draw[black,line width=.45bp](104.00000,165.40000)--(104.00000,167.50000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.8bp}{9.126bp}\selectfont] at (104.00000,158.90000) {0.6};
+\draw[black,line width=.45bp](159.00000,165.40000)--(159.00000,167.50000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.8bp}{9.126bp}\selectfont] at (159.00000,158.90000) {1.0};
+\draw[black,line width=.45bp](214.00000,165.40000)--(214.00000,167.50000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.8bp}{9.126bp}\selectfont] at (214.00000,158.90000) {1.4};
+\draw[black,line width=.45bp](269.00000,165.40000)--(269.00000,167.50000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.8bp}{9.126bp}\selectfont] at (269.00000,158.90000) {1.8};
+\path[fill=sparse](310.00000,165.40000) rectangle (323.00000,172.00000);
+\path[pattern={Lines[angle=45,distance=3.45bp,line width=.36bp]},pattern color=black!46](310.00000,165.40000) rectangle (323.00000,172.00000);
+\path[draw=ink,line width=.35bp](310.00000,165.40000) rectangle (323.00000,172.00000);
+\node[anchor=west,rotate=0,text=black,font=\fontsize{8bp}{9.36bp}\selectfont] at (327.00000,168.70000) {$N_{\mathrm{eff}}<10$};
+\node[anchor=center,rotate=0,text=black,font=\fontsize{8.55bp}{10.0035bp}\selectfont] at (91.50000,148.20000) {LO+PS prior};
+\begin{scope}
+\path[clip](35.00000,27.20000) rectangle (148.00000,140.20000);
+\definecolor{cell}{HTML}{FCD5BF}
+\path[fill=cell,draw=white,line width=.3bp](35.00000,27.20000)--(51.28541,27.20000)--(51.28541,43.48541)--cycle;
+\definecolor{cell}{HTML}{FCDECC}
+\path[fill=cell,draw=white,line width=.3bp](51.28541,27.20000)--(69.03153,27.20000)--(69.03153,43.48541)--(51.28541,43.48541)--cycle;
+\definecolor{cell}{HTML}{C2DDEC}
+\path[fill=cell,draw=white,line width=.3bp](51.28541,43.48541)--(69.03153,43.48541)--(69.03153,61.23153)--cycle;
+\definecolor{cell}{HTML}{F6B495}
+\path[fill=cell,draw=white,line width=.3bp](69.03153,27.20000)--(87.18540,27.20000)--(87.18540,43.48541)--(69.03153,43.48541)--cycle;
+\definecolor{cell}{HTML}{C5DFEC}
+\path[fill=cell,draw=white,line width=.3bp](69.03153,43.48541)--(87.18540,43.48541)--(87.18540,61.23153)--(69.03153,61.23153)--cycle;
+\definecolor{cell}{HTML}{4997C5}
+\path[fill=cell,draw=white,line width=.3bp](69.03153,61.23153)--(87.18540,61.23153)--(87.18540,79.38540)--cycle;
+\definecolor{cell}{HTML}{F19E7C}
+\path[fill=cell,draw=white,line width=.3bp](87.18540,27.20000)--(111.19739,27.20000)--(111.19739,43.48541)--(87.18540,43.48541)--cycle;
+\definecolor{cell}{HTML}{FAE9DF}
+\path[fill=cell,draw=white,line width=.3bp](87.18540,43.48541)--(111.19739,43.48541)--(111.19739,61.23153)--(87.18540,61.23153)--cycle;
+\definecolor{cell}{HTML}{59A1CB}
+\path[fill=cell,draw=white,line width=.3bp](87.18540,61.23153)--(111.19739,61.23153)--(111.19739,79.38540)--(87.18540,79.38540)--cycle;
+\definecolor{cell}{HTML}{09376B}
+\path[fill=cell,draw=white,line width=.3bp](87.18540,79.38540)--(111.19739,79.38540)--(111.19739,103.39739)--cycle;
+\definecolor{cell}{HTML}{E58267}
+\path[fill=cell,draw=white,line width=.3bp](111.19739,27.20000)--(148.00000,27.20000)--(148.00000,43.48541)--(111.19739,43.48541)--cycle;
+\definecolor{cell}{HTML}{EE9878}
+\path[fill=cell,draw=white,line width=.3bp](111.19739,43.48541)--(148.00000,43.48541)--(148.00000,61.23153)--(111.19739,61.23153)--cycle;
+\definecolor{cell}{HTML}{FAEAE1}
+\path[fill=cell,draw=white,line width=.3bp](111.19739,61.23153)--(148.00000,61.23153)--(148.00000,79.38540)--(111.19739,79.38540)--cycle;
+\definecolor{cell}{HTML}{2369AD}
+\path[fill=cell,draw=white,line width=.3bp](111.19739,79.38540)--(148.00000,79.38540)--(148.00000,103.39739)--(111.19739,103.39739)--cycle;
+\path[fill=sparse](111.19739,103.39739)--(148.00000,103.39739)--(148.00000,140.20000)--cycle;
+\path[pattern={Lines[angle=45,distance=3.45bp,line width=.36bp]},pattern color=black!46](111.19739,103.39739)--(148.00000,103.39739)--(148.00000,140.20000)--cycle;
+\draw[draw=ink,line width=.47bp](35.00000,27.20000)--(148.00000,140.20000);
+\end{scope}
+\path[draw=white,line width=1.6bp](87.18540,43.48541) rectangle (111.19739,61.23153);
+\path[draw=black,line width=.65bp](87.18540,43.48541) rectangle (111.19739,61.23153);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{8.45bp}{9.8865bp}\selectfont] at (99.19140,52.35847) {1.08};
+\path[draw=black,line width=.55bp](35.00000,27.20000) rectangle (148.00000,140.20000);
+\draw[black,line width=.31bp](41.19143,27.20000)--(41.19143,28.65000);
+\draw[black,line width=.31bp](41.19143,140.20000)--(41.19143,138.75000);
+\draw[black,line width=.31bp](46.55468,27.20000)--(46.55468,28.65000);
+\draw[black,line width=.31bp](46.55468,140.20000)--(46.55468,138.75000);
+\draw[black,line width=.31bp](55.51719,27.20000)--(55.51719,28.65000);
+\draw[black,line width=.31bp](55.51719,140.20000)--(55.51719,138.75000);
+\draw[black,line width=.31bp](83.35729,27.20000)--(83.35729,28.65000);
+\draw[black,line width=.31bp](83.35729,140.20000)--(83.35729,138.75000);
+\draw[black,line width=.31bp](99.64271,27.20000)--(99.64271,28.65000);
+\draw[black,line width=.31bp](99.64271,140.20000)--(99.64271,138.75000);
+\draw[black,line width=.31bp](120.15990,27.20000)--(120.15990,28.65000);
+\draw[black,line width=.31bp](120.15990,140.20000)--(120.15990,138.75000);
+\draw[black,line width=.31bp](127.48281,27.20000)--(127.48281,28.65000);
+\draw[black,line width=.31bp](127.48281,140.20000)--(127.48281,138.75000);
+\draw[black,line width=.31bp](133.67423,27.20000)--(133.67423,28.65000);
+\draw[black,line width=.31bp](133.67423,140.20000)--(133.67423,138.75000);
+\draw[black,line width=.31bp](139.03749,27.20000)--(139.03749,28.65000);
+\draw[black,line width=.31bp](139.03749,140.20000)--(139.03749,138.75000);
+\draw[black,line width=.31bp](143.76822,27.20000)--(143.76822,28.65000);
+\draw[black,line width=.31bp](143.76822,140.20000)--(143.76822,138.75000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (35.00000,19.95000) {60};
+\draw[black,line width=.47bp](51.28541,27.20000)--(51.28541,30.10000);
+\draw[black,line width=.47bp](51.28541,140.20000)--(51.28541,137.30000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (51.28541,19.95000) {90};
+\draw[black,line width=.47bp](69.03153,27.20000)--(69.03153,30.10000);
+\draw[black,line width=.47bp](69.03153,140.20000)--(69.03153,137.30000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (69.03153,19.95000) {140};
+\draw[black,line width=.47bp](87.18540,27.20000)--(87.18540,30.10000);
+\draw[black,line width=.47bp](87.18540,140.20000)--(87.18540,137.30000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (87.18540,19.95000) {220};
+\draw[black,line width=.47bp](111.19739,27.20000)--(111.19739,30.10000);
+\draw[black,line width=.47bp](111.19739,140.20000)--(111.19739,137.30000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (111.19739,19.95000) {400};
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (148.00000,19.95000) {1000};
+\draw[black,line width=.31bp](35.00000,33.39143)--(36.45000,33.39143);
+\draw[black,line width=.31bp](148.00000,33.39143)--(146.55000,33.39143);
+\draw[black,line width=.31bp](35.00000,38.75468)--(36.45000,38.75468);
+\draw[black,line width=.31bp](148.00000,38.75468)--(146.55000,38.75468);
+\draw[black,line width=.31bp](35.00000,47.71719)--(36.45000,47.71719);
+\draw[black,line width=.31bp](148.00000,47.71719)--(146.55000,47.71719);
+\draw[black,line width=.31bp](35.00000,75.55729)--(36.45000,75.55729);
+\draw[black,line width=.31bp](148.00000,75.55729)--(146.55000,75.55729);
+\draw[black,line width=.31bp](35.00000,91.84271)--(36.45000,91.84271);
+\draw[black,line width=.31bp](148.00000,91.84271)--(146.55000,91.84271);
+\draw[black,line width=.31bp](35.00000,112.35990)--(36.45000,112.35990);
+\draw[black,line width=.31bp](148.00000,112.35990)--(146.55000,112.35990);
+\draw[black,line width=.31bp](35.00000,119.68281)--(36.45000,119.68281);
+\draw[black,line width=.31bp](148.00000,119.68281)--(146.55000,119.68281);
+\draw[black,line width=.31bp](35.00000,125.87423)--(36.45000,125.87423);
+\draw[black,line width=.31bp](148.00000,125.87423)--(146.55000,125.87423);
+\draw[black,line width=.31bp](35.00000,131.23749)--(36.45000,131.23749);
+\draw[black,line width=.31bp](148.00000,131.23749)--(146.55000,131.23749);
+\draw[black,line width=.31bp](35.00000,135.96822)--(36.45000,135.96822);
+\draw[black,line width=.31bp](148.00000,135.96822)--(146.55000,135.96822);
+\node[anchor=east,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (31.65000,27.20000) {60};
+\draw[black,line width=.47bp](35.00000,43.48541)--(37.90000,43.48541);
+\draw[black,line width=.47bp](148.00000,43.48541)--(145.10000,43.48541);
+\node[anchor=east,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (31.65000,43.48541) {90};
+\draw[black,line width=.47bp](35.00000,61.23153)--(37.90000,61.23153);
+\draw[black,line width=.47bp](148.00000,61.23153)--(145.10000,61.23153);
+\node[anchor=east,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (31.65000,61.23153) {140};
+\draw[black,line width=.47bp](35.00000,79.38540)--(37.90000,79.38540);
+\draw[black,line width=.47bp](148.00000,79.38540)--(145.10000,79.38540);
+\node[anchor=east,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (31.65000,79.38540) {220};
+\draw[black,line width=.47bp](35.00000,103.39739)--(37.90000,103.39739);
+\draw[black,line width=.47bp](148.00000,103.39739)--(145.10000,103.39739);
+\node[anchor=east,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (31.65000,103.39739) {400};
+\node[anchor=east,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (31.65000,140.20000) {1000};
+\node[anchor=center,rotate=0,text=black,font=\fontsize{8.7bp}{10.179bp}\selectfont] at (91.50000,6.70000) {$p_{\mathrm{T}}^{j_1}$ [GeV]};
+\node[anchor=center,rotate=90,text=black,font=\fontsize{8.7bp}{10.179bp}\selectfont] at (6.60000,83.70000) {$p_{\mathrm{T}}^{j_2}$ [GeV]};
+\node[anchor=center,rotate=0,text=black,font=\fontsize{8.55bp}{10.0035bp}\selectfont] at (225.70000,148.20000) {Separate jet moments};
+\begin{scope}
+\path[clip](169.20000,27.20000) rectangle (282.20000,140.20000);
+\definecolor{cell}{HTML}{F1F4F6}
+\path[fill=cell,draw=white,line width=.3bp](169.20000,27.20000)--(185.48541,27.20000)--(185.48541,43.48541)--cycle;
+\definecolor{cell}{HTML}{F1F4F6}
+\path[fill=cell,draw=white,line width=.3bp](185.48541,27.20000)--(203.23153,27.20000)--(203.23153,43.48541)--(185.48541,43.48541)--cycle;
+\definecolor{cell}{HTML}{E9F1F5}
+\path[fill=cell,draw=white,line width=.3bp](185.48541,43.48541)--(203.23153,43.48541)--(203.23153,61.23153)--cycle;
+\definecolor{cell}{HTML}{FAEAE1}
+\path[fill=cell,draw=white,line width=.3bp](203.23153,27.20000)--(221.38540,27.20000)--(221.38540,43.48541)--(203.23153,43.48541)--cycle;
+\definecolor{cell}{HTML}{F8F2EF}
+\path[fill=cell,draw=white,line width=.3bp](203.23153,43.48541)--(221.38540,43.48541)--(221.38540,61.23153)--(203.23153,61.23153)--cycle;
+\definecolor{cell}{HTML}{F4F6F6}
+\path[fill=cell,draw=white,line width=.3bp](203.23153,61.23153)--(221.38540,61.23153)--(221.38540,79.38540)--cycle;
+\definecolor{cell}{HTML}{F9EDE6}
+\path[fill=cell,draw=white,line width=.3bp](221.38540,27.20000)--(245.39739,27.20000)--(245.39739,43.48541)--(221.38540,43.48541)--cycle;
+\definecolor{cell}{HTML}{F6B191}
+\path[fill=cell,draw=white,line width=.3bp](221.38540,43.48541)--(245.39739,43.48541)--(245.39739,61.23153)--(221.38540,61.23153)--cycle;
+\definecolor{cell}{HTML}{FAEBE3}
+\path[fill=cell,draw=white,line width=.3bp](221.38540,61.23153)--(245.39739,61.23153)--(245.39739,79.38540)--(221.38540,79.38540)--cycle;
+\definecolor{cell}{HTML}{C9E1EE}
+\path[fill=cell,draw=white,line width=.3bp](221.38540,79.38540)--(245.39739,79.38540)--(245.39739,103.39739)--cycle;
+\definecolor{cell}{HTML}{92C5DE}
+\path[fill=cell,draw=white,line width=.3bp](245.39739,27.20000)--(282.20000,27.20000)--(282.20000,43.48541)--(245.39739,43.48541)--cycle;
+\definecolor{cell}{HTML}{F5F6F7}
+\path[fill=cell,draw=white,line width=.3bp](245.39739,43.48541)--(282.20000,43.48541)--(282.20000,61.23153)--(245.39739,61.23153)--cycle;
+\definecolor{cell}{HTML}{F6AE8E}
+\path[fill=cell,draw=white,line width=.3bp](245.39739,61.23153)--(282.20000,61.23153)--(282.20000,79.38540)--(245.39739,79.38540)--cycle;
+\definecolor{cell}{HTML}{E58368}
+\path[fill=cell,draw=white,line width=.3bp](245.39739,79.38540)--(282.20000,79.38540)--(282.20000,103.39739)--(245.39739,103.39739)--cycle;
+\path[fill=sparse](245.39739,103.39739)--(282.20000,103.39739)--(282.20000,140.20000)--cycle;
+\path[pattern={Lines[angle=45,distance=3.45bp,line width=.36bp]},pattern color=black!46](245.39739,103.39739)--(282.20000,103.39739)--(282.20000,140.20000)--cycle;
+\draw[draw=ink,line width=.47bp](169.20000,27.20000)--(282.20000,140.20000);
+\end{scope}
+\path[draw=white,line width=1.6bp](221.38540,43.48541) rectangle (245.39739,61.23153);
+\path[draw=black,line width=.65bp](221.38540,43.48541) rectangle (245.39739,61.23153);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{8.45bp}{9.8865bp}\selectfont] at (233.39140,52.35847) {1.28};
+\path[draw=black,line width=.55bp](169.20000,27.20000) rectangle (282.20000,140.20000);
+\draw[black,line width=.31bp](175.39143,27.20000)--(175.39143,28.65000);
+\draw[black,line width=.31bp](175.39143,140.20000)--(175.39143,138.75000);
+\draw[black,line width=.31bp](180.75468,27.20000)--(180.75468,28.65000);
+\draw[black,line width=.31bp](180.75468,140.20000)--(180.75468,138.75000);
+\draw[black,line width=.31bp](189.71719,27.20000)--(189.71719,28.65000);
+\draw[black,line width=.31bp](189.71719,140.20000)--(189.71719,138.75000);
+\draw[black,line width=.31bp](217.55729,27.20000)--(217.55729,28.65000);
+\draw[black,line width=.31bp](217.55729,140.20000)--(217.55729,138.75000);
+\draw[black,line width=.31bp](233.84271,27.20000)--(233.84271,28.65000);
+\draw[black,line width=.31bp](233.84271,140.20000)--(233.84271,138.75000);
+\draw[black,line width=.31bp](254.35990,27.20000)--(254.35990,28.65000);
+\draw[black,line width=.31bp](254.35990,140.20000)--(254.35990,138.75000);
+\draw[black,line width=.31bp](261.68281,27.20000)--(261.68281,28.65000);
+\draw[black,line width=.31bp](261.68281,140.20000)--(261.68281,138.75000);
+\draw[black,line width=.31bp](267.87423,27.20000)--(267.87423,28.65000);
+\draw[black,line width=.31bp](267.87423,140.20000)--(267.87423,138.75000);
+\draw[black,line width=.31bp](273.23749,27.20000)--(273.23749,28.65000);
+\draw[black,line width=.31bp](273.23749,140.20000)--(273.23749,138.75000);
+\draw[black,line width=.31bp](277.96822,27.20000)--(277.96822,28.65000);
+\draw[black,line width=.31bp](277.96822,140.20000)--(277.96822,138.75000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (169.20000,19.95000) {60};
+\draw[black,line width=.47bp](185.48541,27.20000)--(185.48541,30.10000);
+\draw[black,line width=.47bp](185.48541,140.20000)--(185.48541,137.30000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (185.48541,19.95000) {90};
+\draw[black,line width=.47bp](203.23153,27.20000)--(203.23153,30.10000);
+\draw[black,line width=.47bp](203.23153,140.20000)--(203.23153,137.30000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (203.23153,19.95000) {140};
+\draw[black,line width=.47bp](221.38540,27.20000)--(221.38540,30.10000);
+\draw[black,line width=.47bp](221.38540,140.20000)--(221.38540,137.30000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (221.38540,19.95000) {220};
+\draw[black,line width=.47bp](245.39739,27.20000)--(245.39739,30.10000);
+\draw[black,line width=.47bp](245.39739,140.20000)--(245.39739,137.30000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (245.39739,19.95000) {400};
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (282.20000,19.95000) {1000};
+\draw[black,line width=.31bp](169.20000,33.39143)--(170.65000,33.39143);
+\draw[black,line width=.31bp](282.20000,33.39143)--(280.75000,33.39143);
+\draw[black,line width=.31bp](169.20000,38.75468)--(170.65000,38.75468);
+\draw[black,line width=.31bp](282.20000,38.75468)--(280.75000,38.75468);
+\draw[black,line width=.31bp](169.20000,47.71719)--(170.65000,47.71719);
+\draw[black,line width=.31bp](282.20000,47.71719)--(280.75000,47.71719);
+\draw[black,line width=.31bp](169.20000,75.55729)--(170.65000,75.55729);
+\draw[black,line width=.31bp](282.20000,75.55729)--(280.75000,75.55729);
+\draw[black,line width=.31bp](169.20000,91.84271)--(170.65000,91.84271);
+\draw[black,line width=.31bp](282.20000,91.84271)--(280.75000,91.84271);
+\draw[black,line width=.31bp](169.20000,112.35990)--(170.65000,112.35990);
+\draw[black,line width=.31bp](282.20000,112.35990)--(280.75000,112.35990);
+\draw[black,line width=.31bp](169.20000,119.68281)--(170.65000,119.68281);
+\draw[black,line width=.31bp](282.20000,119.68281)--(280.75000,119.68281);
+\draw[black,line width=.31bp](169.20000,125.87423)--(170.65000,125.87423);
+\draw[black,line width=.31bp](282.20000,125.87423)--(280.75000,125.87423);
+\draw[black,line width=.31bp](169.20000,131.23749)--(170.65000,131.23749);
+\draw[black,line width=.31bp](282.20000,131.23749)--(280.75000,131.23749);
+\draw[black,line width=.31bp](169.20000,135.96822)--(170.65000,135.96822);
+\draw[black,line width=.31bp](282.20000,135.96822)--(280.75000,135.96822);
+\draw[black,line width=.47bp](169.20000,43.48541)--(172.10000,43.48541);
+\draw[black,line width=.47bp](282.20000,43.48541)--(279.30000,43.48541);
+\draw[black,line width=.47bp](169.20000,61.23153)--(172.10000,61.23153);
+\draw[black,line width=.47bp](282.20000,61.23153)--(279.30000,61.23153);
+\draw[black,line width=.47bp](169.20000,79.38540)--(172.10000,79.38540);
+\draw[black,line width=.47bp](282.20000,79.38540)--(279.30000,79.38540);
+\draw[black,line width=.47bp](169.20000,103.39739)--(172.10000,103.39739);
+\draw[black,line width=.47bp](282.20000,103.39739)--(279.30000,103.39739);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{8.7bp}{10.179bp}\selectfont] at (225.70000,6.70000) {$p_{\mathrm{T}}^{j_1}$ [GeV]};
+\node[anchor=center,rotate=0,text=black,font=\fontsize{8.55bp}{10.0035bp}\selectfont] at (359.90000,148.20000) {Joint jet moments};
+\begin{scope}
+\path[clip](303.40000,27.20000) rectangle (416.40000,140.20000);
+\definecolor{cell}{HTML}{F7F6F5}
+\path[fill=cell,draw=white,line width=.3bp](303.40000,27.20000)--(319.68541,27.20000)--(319.68541,43.48541)--cycle;
+\definecolor{cell}{HTML}{F6F6F7}
+\path[fill=cell,draw=white,line width=.3bp](319.68541,27.20000)--(337.43153,27.20000)--(337.43153,43.48541)--(319.68541,43.48541)--cycle;
+\definecolor{cell}{HTML}{F6F6F7}
+\path[fill=cell,draw=white,line width=.3bp](319.68541,43.48541)--(337.43153,43.48541)--(337.43153,61.23153)--cycle;
+\definecolor{cell}{HTML}{F3F5F6}
+\path[fill=cell,draw=white,line width=.3bp](337.43153,27.20000)--(355.58540,27.20000)--(355.58540,43.48541)--(337.43153,43.48541)--cycle;
+\definecolor{cell}{HTML}{F7F6F6}
+\path[fill=cell,draw=white,line width=.3bp](337.43153,43.48541)--(355.58540,43.48541)--(355.58540,61.23153)--(337.43153,61.23153)--cycle;
+\definecolor{cell}{HTML}{F9F0EA}
+\path[fill=cell,draw=white,line width=.3bp](337.43153,61.23153)--(355.58540,61.23153)--(355.58540,79.38540)--cycle;
+\definecolor{cell}{HTML}{E5EFF4}
+\path[fill=cell,draw=white,line width=.3bp](355.58540,27.20000)--(379.59739,27.20000)--(379.59739,43.48541)--(355.58540,43.48541)--cycle;
+\definecolor{cell}{HTML}{F7F6F6}
+\path[fill=cell,draw=white,line width=.3bp](355.58540,43.48541)--(379.59739,43.48541)--(379.59739,61.23153)--(355.58540,61.23153)--cycle;
+\definecolor{cell}{HTML}{F7F7F7}
+\path[fill=cell,draw=white,line width=.3bp](355.58540,61.23153)--(379.59739,61.23153)--(379.59739,79.38540)--(355.58540,79.38540)--cycle;
+\definecolor{cell}{HTML}{ECF2F5}
+\path[fill=cell,draw=white,line width=.3bp](355.58540,79.38540)--(379.59739,79.38540)--(379.59739,103.39739)--cycle;
+\definecolor{cell}{HTML}{FDDCC9}
+\path[fill=cell,draw=white,line width=.3bp](379.59739,27.20000)--(416.40000,27.20000)--(416.40000,43.48541)--(379.59739,43.48541)--cycle;
+\definecolor{cell}{HTML}{FCDFCE}
+\path[fill=cell,draw=white,line width=.3bp](379.59739,43.48541)--(416.40000,43.48541)--(416.40000,61.23153)--(379.59739,61.23153)--cycle;
+\definecolor{cell}{HTML}{F8F3F0}
+\path[fill=cell,draw=white,line width=.3bp](379.59739,61.23153)--(416.40000,61.23153)--(416.40000,79.38540)--(379.59739,79.38540)--cycle;
+\definecolor{cell}{HTML}{FAE7DB}
+\path[fill=cell,draw=white,line width=.3bp](379.59739,79.38540)--(416.40000,79.38540)--(416.40000,103.39739)--(379.59739,103.39739)--cycle;
+\path[fill=sparse](379.59739,103.39739)--(416.40000,103.39739)--(416.40000,140.20000)--cycle;
+\path[pattern={Lines[angle=45,distance=3.45bp,line width=.36bp]},pattern color=black!46](379.59739,103.39739)--(416.40000,103.39739)--(416.40000,140.20000)--cycle;
+\draw[draw=ink,line width=.47bp](303.40000,27.20000)--(416.40000,140.20000);
+\end{scope}
+\path[draw=white,line width=1.6bp](355.58540,43.48541) rectangle (379.59739,61.23153);
+\path[draw=black,line width=.65bp](355.58540,43.48541) rectangle (379.59739,61.23153);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{8.45bp}{9.8865bp}\selectfont] at (367.59140,52.35847) {1.00};
+\path[draw=black,line width=.55bp](303.40000,27.20000) rectangle (416.40000,140.20000);
+\draw[black,line width=.31bp](309.59143,27.20000)--(309.59143,28.65000);
+\draw[black,line width=.31bp](309.59143,140.20000)--(309.59143,138.75000);
+\draw[black,line width=.31bp](314.95468,27.20000)--(314.95468,28.65000);
+\draw[black,line width=.31bp](314.95468,140.20000)--(314.95468,138.75000);
+\draw[black,line width=.31bp](323.91719,27.20000)--(323.91719,28.65000);
+\draw[black,line width=.31bp](323.91719,140.20000)--(323.91719,138.75000);
+\draw[black,line width=.31bp](351.75729,27.20000)--(351.75729,28.65000);
+\draw[black,line width=.31bp](351.75729,140.20000)--(351.75729,138.75000);
+\draw[black,line width=.31bp](368.04271,27.20000)--(368.04271,28.65000);
+\draw[black,line width=.31bp](368.04271,140.20000)--(368.04271,138.75000);
+\draw[black,line width=.31bp](388.55990,27.20000)--(388.55990,28.65000);
+\draw[black,line width=.31bp](388.55990,140.20000)--(388.55990,138.75000);
+\draw[black,line width=.31bp](395.88281,27.20000)--(395.88281,28.65000);
+\draw[black,line width=.31bp](395.88281,140.20000)--(395.88281,138.75000);
+\draw[black,line width=.31bp](402.07423,27.20000)--(402.07423,28.65000);
+\draw[black,line width=.31bp](402.07423,140.20000)--(402.07423,138.75000);
+\draw[black,line width=.31bp](407.43749,27.20000)--(407.43749,28.65000);
+\draw[black,line width=.31bp](407.43749,140.20000)--(407.43749,138.75000);
+\draw[black,line width=.31bp](412.16822,27.20000)--(412.16822,28.65000);
+\draw[black,line width=.31bp](412.16822,140.20000)--(412.16822,138.75000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (303.40000,19.95000) {60};
+\draw[black,line width=.47bp](319.68541,27.20000)--(319.68541,30.10000);
+\draw[black,line width=.47bp](319.68541,140.20000)--(319.68541,137.30000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (319.68541,19.95000) {90};
+\draw[black,line width=.47bp](337.43153,27.20000)--(337.43153,30.10000);
+\draw[black,line width=.47bp](337.43153,140.20000)--(337.43153,137.30000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (337.43153,19.95000) {140};
+\draw[black,line width=.47bp](355.58540,27.20000)--(355.58540,30.10000);
+\draw[black,line width=.47bp](355.58540,140.20000)--(355.58540,137.30000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (355.58540,19.95000) {220};
+\draw[black,line width=.47bp](379.59739,27.20000)--(379.59739,30.10000);
+\draw[black,line width=.47bp](379.59739,140.20000)--(379.59739,137.30000);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (379.59739,19.95000) {400};
+\node[anchor=center,rotate=0,text=black,font=\fontsize{7.65bp}{8.9505bp}\selectfont] at (416.40000,19.95000) {1000};
+\draw[black,line width=.31bp](303.40000,33.39143)--(304.85000,33.39143);
+\draw[black,line width=.31bp](416.40000,33.39143)--(414.95000,33.39143);
+\draw[black,line width=.31bp](303.40000,38.75468)--(304.85000,38.75468);
+\draw[black,line width=.31bp](416.40000,38.75468)--(414.95000,38.75468);
+\draw[black,line width=.31bp](303.40000,47.71719)--(304.85000,47.71719);
+\draw[black,line width=.31bp](416.40000,47.71719)--(414.95000,47.71719);
+\draw[black,line width=.31bp](303.40000,75.55729)--(304.85000,75.55729);
+\draw[black,line width=.31bp](416.40000,75.55729)--(414.95000,75.55729);
+\draw[black,line width=.31bp](303.40000,91.84271)--(304.85000,91.84271);
+\draw[black,line width=.31bp](416.40000,91.84271)--(414.95000,91.84271);
+\draw[black,line width=.31bp](303.40000,112.35990)--(304.85000,112.35990);
+\draw[black,line width=.31bp](416.40000,112.35990)--(414.95000,112.35990);
+\draw[black,line width=.31bp](303.40000,119.68281)--(304.85000,119.68281);
+\draw[black,line width=.31bp](416.40000,119.68281)--(414.95000,119.68281);
+\draw[black,line width=.31bp](303.40000,125.87423)--(304.85000,125.87423);
+\draw[black,line width=.31bp](416.40000,125.87423)--(414.95000,125.87423);
+\draw[black,line width=.31bp](303.40000,131.23749)--(304.85000,131.23749);
+\draw[black,line width=.31bp](416.40000,131.23749)--(414.95000,131.23749);
+\draw[black,line width=.31bp](303.40000,135.96822)--(304.85000,135.96822);
+\draw[black,line width=.31bp](416.40000,135.96822)--(414.95000,135.96822);
+\draw[black,line width=.47bp](303.40000,43.48541)--(306.30000,43.48541);
+\draw[black,line width=.47bp](416.40000,43.48541)--(413.50000,43.48541);
+\draw[black,line width=.47bp](303.40000,61.23153)--(306.30000,61.23153);
+\draw[black,line width=.47bp](416.40000,61.23153)--(413.50000,61.23153);
+\draw[black,line width=.47bp](303.40000,79.38540)--(306.30000,79.38540);
+\draw[black,line width=.47bp](416.40000,79.38540)--(413.50000,79.38540);
+\draw[black,line width=.47bp](303.40000,103.39739)--(306.30000,103.39739);
+\draw[black,line width=.47bp](416.40000,103.39739)--(413.50000,103.39739);
+\node[anchor=center,rotate=0,text=black,font=\fontsize{8.7bp}{10.179bp}\selectfont] at (359.90000,6.70000) {$p_{\mathrm{T}}^{j_1}$ [GeV]};
+\end{tikzpicture}
+\end{document}

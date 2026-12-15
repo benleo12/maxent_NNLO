@@ -5,6 +5,7 @@ unobserved region of phase space is adequately populated or modeled.
 """
 import numpy as np
 
+from ._config import _resolve_shorthand
 from .basis import cheb, umap
 from .constraints import _window_fn
 
@@ -31,6 +32,25 @@ def weight_diagnostics(weights, prior_weights=None):
     return out
 
 
+class _Binning:
+    """Assign each event once, with underflow and overflow in the outer slots."""
+
+    def __init__(self, values, edges):
+        values, self.edges = np.asarray(values), np.asarray(edges, float)
+        if values.ndim != 1 or not np.isfinite(values).all():
+            raise ValueError("observable values must be finite and one-dimensional")
+        if (self.edges.ndim != 1 or len(self.edges) < 2 or not np.isfinite(self.edges).all()
+                or not (np.diff(self.edges) > 0).all()):
+            raise ValueError("bins must be finite, strictly increasing edges")
+        self.index = np.searchsorted(self.edges, values, side="right")
+        self.index[values == self.edges[-1]] = len(self.edges) - 1
+
+    def sums(self, weights=None):
+        # Sum within bins. Differences of cumulative sums can erase a small
+        # tail following a large peak, especially for sums of squared weights.
+        return np.bincount(self.index, weights=weights, minlength=len(self.edges) + 1)
+
+
 def bin_diagnostics(values, bins, weights, reference=None):
     """Counts, effective counts and event concentration for analysis bins.
 
@@ -38,20 +58,17 @@ def bin_diagnostics(values, bins, weights, reference=None):
     normalization. `empty_with_reference` identifies bins with zero prior
     events and positive reference content. No inference is made without it.
     """
-    values, bins = np.asarray(values, float), np.asarray(bins, float)
+    assignment = _Binning(values, bins)
     w = _weights(weights)
-    if values.shape != w.shape or not np.isfinite(values).all():
+    if assignment.index.shape != w.shape:
         raise ValueError("finite observable values must match the weight vector")
-    if bins.ndim != 1 or len(bins) < 2 or not np.isfinite(bins).all() or not (np.diff(bins) > 0).all():
-        raise ValueError("bins must be finite, strictly increasing edges")
-    count = np.histogram(values, bins)[0]
-    total = np.histogram(values, bins, weights=w)[0]
-    squares = np.histogram(values, bins, weights=w * w)[0]
-    index = np.searchsorted(bins, values, side="right") - 1
-    index[values == bins[-1]] = len(bins) - 2
-    inside = (index >= 0) & (index < len(bins) - 1)
-    maximum = np.zeros(len(bins) - 1)
-    np.maximum.at(maximum, index[inside], w[inside])
+    bins = assignment.edges
+    count = assignment.sums()[1:-1]
+    total = assignment.sums(w)[1:-1]
+    squares = assignment.sums(w * w)[1:-1]
+    maximum = np.zeros(len(bins) + 1)
+    np.maximum.at(maximum, assignment.index, w)
+    maximum = maximum[1:-1]
     divide = lambda a, b: np.divide(a, b, out=np.zeros_like(total), where=b > 0)
     out = dict(edges=bins, counts=count, weight_fraction=total,
                effective_events=divide(total**2, squares),
@@ -74,6 +91,7 @@ def joint_moment_residuals(events, weights, moments, config):
     separately. Residual/input_error is descriptive, not a joint significance
     test. Sample errors condition on the fitted weights and omit refit effects.
     """
+    config = _resolve_shorthand(config)
     q = _weights(weights)
     out = {}
     for name, spec in (config.get("mixed") or {}).items():

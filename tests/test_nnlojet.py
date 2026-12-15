@@ -1,6 +1,5 @@
 """Independent signed integrals, native file parsing, and restart behavior."""
 from concurrent.futures import ThreadPoolExecutor
-from copy import deepcopy
 import json
 import os
 from pathlib import Path
@@ -249,16 +248,34 @@ def test_native_born_higgs_recoil_identity(tmp_path):
     # are exact at every scale and for every independent integration seed.
     reference = Path(__file__).resolve().parents[1] / "examples/nnlojet_moments"
     setup = json.loads((reference / "calculation.json").read_text())
-    config = deepcopy(setup["config"]["born"]["y_abs"])
-    config["range"] = [0, 100]
-    setup.update(config={"born": {"pt": config}}, axes={"pt": "pth"}, channels=["LO"],
-                 degrees={"pt": [1, 2]}, seeds=[31, 32])
+    setup["config"]["born"]["pt"] = {"map": "lin", "range": [0, 100]}
+    setup["axes"]["pt"] = "pth"
+    setup["config"]["mixed"] = {"yp": {"observables": ["y_abs", "pt"], "n": 2}}
+    setup["degrees"].update(pt=[1, 2], yp=[[1, 0], [1, 1], [2, 2]])
+    setup.update(channels=["LO"], seeds=[31, 32])
     text = (reference / setup["runcard"]).read_text().replace("20000[5]", "1000[1]").replace("100000[10]", "1000[1]")
     (tmp_path / setup["runcard"]).write_text(text)
     output = calculate(tmp_path / "config.json", setup, binary=os.environ["MAXENT_TEST_NNLOJET"],
                        directory=tmp_path / "work", workers=2)
     table = json.loads(output.read_text())
     rates = np.array(table["integration"]["raw_mean_pb"])
-    assert rates.shape == (7, 3) and np.all(rates[:, 0] > 0)
-    np.testing.assert_allclose(rates[:, 1], -rates[:, 0], rtol=1e-10)
-    np.testing.assert_allclose(rates[:, 2], rates[:, 0], rtol=1e-10)
+    assert rates.shape == (7, 8) and np.all(rates[:, 0] > 0)
+    measured = dict(zip(table["integration"]["raw_labels"], rates.T))
+    # A nonconstant rapidity axis checks the native order of the two coordinates.
+    for product, reference, sign in [
+        ("pt:T1", "fiducial", -1), ("pt:T2", "fiducial", 1),
+        ("yp:T1,0", "y_abs:T1", 1), ("yp:T1,1", "y_abs:T1", -1),
+        ("yp:T2,2", "y_abs:T2", 1),
+    ]:
+        np.testing.assert_allclose(measured[product], sign*measured[reference], rtol=1e-10)
+
+
+def test_bad_recoil_product_rejected_before_integration(example, tmp_path):
+    setup, run = example
+    setup["axes"]["pt"] = "pth"
+    setup["config"].update(
+        recoil={"pt": dict(range=[10., 200.], map="log")},
+        mixed={"yp": dict(observables=["y", "pt"], n=1, profile={"pt": "inherit"})})
+    with pytest.raises(ValueError, match="windowed"):
+        run(setup)
+    assert not (tmp_path / "calls").exists()

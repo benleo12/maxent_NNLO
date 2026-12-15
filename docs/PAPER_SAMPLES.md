@@ -1,9 +1,8 @@
 # Shower samples and worked examples
 
-Appendix B of the paper gives the generator settings, selections, event counts
-and negative-weight fractions. The accepted fractions for the tighter lepton
-cuts in the charged-current study are in Appendix C, under *Production and
-decay constraints for W bosons*.
+The paper describes the event selections and generator settings in the
+applications and in the appendix on the calculation. The charged-current
+study compares lepton acceptances with independent fixed-order calculations.
 
 The [example catalogue](../examples/README.md) gives the commands for fitting
 the smaller samples distributed with the code. Each sample includes the event

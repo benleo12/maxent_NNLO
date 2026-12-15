@@ -6,6 +6,7 @@ import warnings
 
 import numpy as np
 
+from ._config import _resolve_shorthand
 from .basis import cheb as _cheb, umap as _umap
 
 
@@ -16,7 +17,7 @@ def resolved_order(snr, threshold=1.0) -> int:
     return max(hits, default=0)
 
 
-def chebyshev_moment(x, w, n_max, a, b, mp):
+def chebyshev_moment(x, w, n_max, a, b, mp, *, return_error=False):
     r"""Event-level Chebyshev moments <T_1..T_n_max> of observable x under weights w.
 
         mu_n = sum_i w_i T_n(u(x_i)) / sum_i w_i ,   u = umap(x, a, b, mp)
@@ -24,13 +25,18 @@ def chebyshev_moment(x, w, n_max, a, b, mp):
     This is the weighted sum a fixed-order code performs when it books the observable
     T_n(u(x)); there is no binning.  `mp` is 'lin', 'log', 'bw' or ('bw', M, Gamma);
     values outside [a, b] are clipped to the edge, as in the NNLOJET patch.
+    With return_error=True also return the independent-record standard errors.
     """
     x = np.asarray(x, float)
     w = np.asarray(w, float)
     u = _umap(np.clip(x, a, b), a, b, mp)
     C = _cheb(u, n_max)
     s = w.sum()
-    return np.array([(w * C[:, n]).sum() / s for n in range(1, n_max + 1)])
+    means = np.array([(w * C[:, n]).sum() / s for n in range(1, n_max + 1)])
+    if not return_error:
+        return means
+    errors = [np.sqrt(np.sum((w * (C[:, n] - mu))**2)) / s for n, mu in enumerate(means, 1)]
+    return means, np.asarray(errors)
 
 
 def alpha_s(mu, mz=91.1876, az=0.118, nf=5):
@@ -90,7 +96,7 @@ def check_seam(x_match, Q, tol=0.15, label="", thr=0.2):
 def _smootherstep(t):
     """C2 smootherstep 6t^5-15t^4+10t^3, clipped to [0,1]."""
     t = np.clip(t, 0.0, 1.0)
-    return t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
+    return np.clip(t * t * t * (t * (t * 6.0 - 15.0) + 10.0), 0., 1.)
 
 
 def profile_w(x, a, b, c=None, d=None):
@@ -123,19 +129,50 @@ def _window_fn(x, spec):
                      None if spec.get("d") is None else float(spec["d"]))
 
 
-def _window_edges(prof, x_match, x_hi):
-    """(a, b, c, d) of a recoil window; without a profile, the hard window [x_match, x_hi)."""
-    if not prof:
-        return float(x_match), float(x_match), float(x_hi), None
-    a = float(prof.get("a", x_match))
-    b = float(prof.get("b", a))
-    c = prof.get("c", x_hi)
-    d = prof.get("d", None)
-    return a, b, (None if c is None else float(c)), (None if d is None else float(d))
+def _positive_integer(value, label):
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, np.integer)) or value < 1:
+        raise ValueError(f"{label} must be a positive integer")
+    return int(value)
+
+
+def _degree_pair(pair, name, n):
+    """One T0 factor keeps its window. The (0, 0) moment is the window rate."""
+    if (not isinstance(pair, (tuple, list)) or len(pair) != 2
+            or any(isinstance(d, (bool, np.bool_)) or not isinstance(d, (int, np.integer))
+                   or not 0 <= d <= n for d in pair) or not any(pair)):
+        raise ValueError(f"{name}: give a degree pair between 0 and {n}, excluding (0, 0)")
+    return tuple(map(int, pair))
+
+
+def _moment_degrees(config, orders, degrees):
+    """Use the same set of measurement functions in every booking interface."""
+    if orders is not None:
+        orders = _positive_integer(orders, "orders")
+    degrees = {} if degrees is None else degrees
+    if not isinstance(degrees, dict):
+        raise ValueError("degrees must name declared observable IDs")
+    chosen = {}
+    for role in ("born", "recoil", "mixed"):
+        for name, spec in (config.get(role) or {}).items():
+            if name in degrees and not isinstance(degrees[name], (list, tuple, range, np.ndarray)):
+                raise ValueError(f"{name}: supply a list of degrees")
+            if role == "mixed":
+                n = _positive_integer(spec["n"], name)
+                pairs = degrees.get(name, ((i, j) for i in range(1, n + 1) for j in range(1, n + 1)))
+                actual = [_degree_pair(pair, name, n) for pair in pairs]
+            else:
+                default = orders or (12 if role == "born" else 20)
+                actual = [_positive_integer(d, name) for d in degrees.get(name, range(1, default + 1))]
+            if not actual or len(set(actual)) != len(actual):
+                raise ValueError(f"{name}: supply a nonempty set of distinct degrees")
+            chosen[name] = sorted(actual)
+    if set(degrees).difference(chosen):
+        raise ValueError("degrees must name declared observable IDs")
+    return chosen
 
 
 def compute_fo_moments(fo_events, config, x_match=None, x_hi=None, n_max=None,
-                       weight_key="weight", scale_key="weight_scales"):
+                       weight_key="weight", scale_key="weight_scales", *, degrees=None):
     r"""Build the `moments` argument of `upgrade` from fixed-order EVENTS held in Python.
 
     Use this only if you have the fixed-order phase-space points in memory; otherwise
@@ -143,6 +180,9 @@ def compute_fo_moments(fo_events, config, x_match=None, x_hi=None, n_max=None,
     and fill the dict by hand.  `fo_events` is a dict of 1D arrays: every constrained
     observable, the weights under `weight_key`, and optionally a (n_scale, n_event) array
     under `scale_key` with the weight of each scale choice (row 0 = central).
+
+    Pass degrees={ID: [orders or pairs]} for a sparse set of measurements.
+    Otherwise use the following defaults.
 
     * Born towers: <T_n(u(v))> over the full declared range.
     * Recoil towers: the window of `config['recoil'][obs]['profile']` (a, b, c[, d]) when one
@@ -161,6 +201,7 @@ def compute_fo_moments(fo_events, config, x_match=None, x_hi=None, n_max=None,
     Use independent-run errors for correlated real and subtraction contributions.
     Individual weights may be signed. Each normalization sum must be positive.
     """
+    config = _resolve_shorthand(config)
     born_cfg = config.get("born", {}) or {}
     recoil_cfg = config.get("recoil", {}) or {}
     mixed_cfg = config.get("mixed", {}) or {}
@@ -189,30 +230,51 @@ def compute_fo_moments(fo_events, config, x_match=None, x_hi=None, n_max=None,
             raise ValueError(f"{label}: the signed weight sum must be finite and positive at every scale")
 
     check_sums(w.sum(), [] if wsc is None else wsc.sum(axis=1), "fiducial sample")
-    Nb = n_max if n_max is not None else 12      # MOMENT_CONSTRUCTION.md, section 4
-    Nr = n_max if n_max is not None else 20
+    chosen = _moment_degrees(config, n_max, degrees)
 
-    def stat_err(x, ww, nmax, a, b, mp):
-        # weighted-MC error on each moment: sqrt(sum w^2 (T_n - mu_n)^2)/sum w
-        u = _umap(np.clip(np.asarray(x, float), a, b), a, b, mp)
-        C = _cheb(u, nmax)
-        s = ww.sum()
-        mu = np.array([(ww * C[:, n]).sum() / s for n in range(1, nmax + 1)])
-        return np.array([np.sqrt((ww**2 * (C[:, n] - mu[n - 1])**2).sum()) / s
-                         for n in range(1, nmax + 1)])
+    def averages(functions, window=None):
+        """Accumulate normalized moments and their covariance with the window rate."""
+        weights = w if window is None else w * window
+        total = weights.sum()
+        if window is not None:
+            rate_delta = w * (window - total / w.sum()) / w.sum()
+            rate_stat = float(np.sqrt((rate_delta * rate_delta).sum()))
+        varied = wsc if window is None or wsc is None else wsc * window
+        if varied is not None:
+            denominators = varied.sum(axis=1)
+        means, stat, scale, grouped = {}, {}, {}, {}
+        for degree, f in functions:
+            value = float((weights * f).sum() / total)
+            means[degree] = value
+            delta = weights * (f - value) / total
+            stat[degree] = float(np.sqrt((delta * delta).sum()))
+            if varied is not None:
+                alternatives = varied @ f / denominators
+                scale[degree] = float(.5 * np.ptp(alternatives))
+            if window is not None:
+                info = dict(cov=float((delta * rate_delta).sum()), moment_stat=stat[degree],
+                            rate_stat=rate_stat, moment_scale=0., rate_scale=0.)
+                if varied is not None and len(varied) > 1:
+                    info.update(scale_moments=alternatives.tolist(),
+                                scale_rates=(denominators / wsc.sum(axis=1)).tolist())
+                grouped[degree] = info
+        result = dict(values=means, stat_errors=stat,
+                      errors={k: float(np.hypot(stat[k], scale.get(k, 0.))) for k in means})
+        if grouped:
+            result["grouped_errors"] = grouped
+        if scale:
+            result["scale_errors"] = scale
+        return result
 
-    def scale_env(x, nmax, a, b, mp):
-        if wsc is None:
-            return None
-        vals = np.array([chebyshev_moment(x, wsc[r], nmax, a, b, mp) for r in range(wsc.shape[0])])
-        return 0.5 * (vals.max(0) - vals.min(0))
-
-    def pack(mu, se, sc):
-        d = dict(stat_errors=se.tolist(),
-                 errors=(se if sc is None else np.sqrt(se**2 + sc**2)).tolist())
-        if sc is not None:
-            d["scale_errors"] = sc.tolist()
-        return d
+    def individual(name, x, lo, hi, mapping, window=None):
+        orders = chosen[name]
+        polynomials = _cheb(_umap(x, lo, hi, mapping), max(orders))
+        results = averages(((n, polynomials[:, n]) for n in orders), window)
+        block = {key: series if key == "grouped_errors" else list(series.values())
+                 for key, series in results.items()}
+        if degrees:
+            block["degrees"] = orders
+        return block
 
     def rate_of(wf):
         R = float((w * wf).sum() / w.sum())
@@ -226,13 +288,11 @@ def compute_fo_moments(fo_events, config, x_match=None, x_hi=None, n_max=None,
         a, b = born_cfg[o]["range"]
         mp = born_cfg[o].get("map", "lin")
         x = np.asarray(fo_events[o], float)
-        mu = chebyshev_moment(x, w, Nb, a, b, mp)
-        moments["born"][o] = dict(values=mu.tolist(), **pack(mu, stat_err(x, w, Nb, a, b, mp),
-                                                             scale_env(x, Nb, a, b, mp)))
+        moments["born"][o] = individual(o, x, a, b, mp)
 
     for obs, rc in recoil_cfg.items():
         xr = np.asarray(fo_events[obs], float)
-        soft_lo = float(rc.get("soft_lo", max(rc["range"][0], 1e-6)))
+        soft_lo = float(rc.get("soft_lo", rc["range"][0]))
         xhi = float(x_hi if x_hi is not None else rc["range"][1])
         mp = rc.get("map", "log")
         prof = rc.get("profile")
@@ -250,27 +310,22 @@ def compute_fo_moments(fo_events, config, x_match=None, x_hi=None, n_max=None,
         else:
             xm = float(rc["range"][0] if x_match is None else x_match)
             wf = ((xr >= xm) & (xr < xhi)).astype(float)
-        sel = wf > 0
-        ww = w * wf
-        check_sums(ww.sum(), [] if wsc is None else wsc @ wf, obs + " window")
-        muw = chebyshev_moment(xr[sel], ww[sel], Nr, soft_lo, xhi, mp)
-        sc = (None if wsc is None else
-              0.5 * np.ptp([chebyshev_moment(xr[sel], wsc[r][sel] * wf[sel], Nr, soft_lo, xhi, mp)
-                            for r in range(wsc.shape[0])], axis=0))
-        dd = pack(muw, stat_err(xr[sel], ww[sel], Nr, soft_lo, xhi, mp), sc)
+        check_sums(w @ wf, [] if wsc is None else wsc @ wf, obs + " window")
+        block = individual(obs, xr, soft_lo, xhi, mp, wf)
         R, R_stat, R_scale = rate_of(wf)
-        moments["recoil"][obs] = dict(
-            window_values=muw.tolist(), window_errors=dd["errors"],
-            stat_errors=dd["stat_errors"], **({"scale_errors": dd["scale_errors"]} if "scale_errors" in dd else {}),
-            wprofile_values=muw.tolist(), wprofile_rate=R,
-            rate=R, rate_stat=R_stat, rate_scale=R_scale,
-            x_match=xm, x_hi=xhi, soft_lo=soft_lo)
+        values = block.pop("values")
+        errors = block.pop("errors")
+        block.update(window_values=values, window_errors=errors,
+                     wprofile_values=values, wprofile_rate=R,
+                     rate=R, rate_stat=R_stat, rate_scale=R_scale,
+                     x_match=xm, x_hi=xhi, soft_lo=soft_lo)
+        moments["recoil"][obs] = block
 
     if mixed_cfg:
         moments["mixed"] = {}
     for key, mc in mixed_cfg.items():
         ox, oy = mc["observables"]
-        nmx = int(mc["n"])
+        pairs = chosen[key]
         (ax, bx), (ay, by) = mc["range"][ox], mc["range"][oy]
         mpx = mc.get("map", {}).get(ox, "log")
         mpy = mc.get("map", {}).get(oy, "log")
@@ -278,28 +333,14 @@ def compute_fo_moments(fo_events, config, x_match=None, x_hi=None, n_max=None,
         Y = np.asarray(fo_events[oy], float)
         prof = mc.get("profile") or {}
         wxy = _window_fn(X, prof.get(ox)) * _window_fn(Y, prof.get(oy))
-        Cx = _cheb(_umap(np.clip(X, ax, bx), ax, bx, mpx), nmx)
-        Cy = _cheb(_umap(np.clip(Y, ay, by), ay, by, mpy), nmx)
-        ww = w * wxy
-        S = ww.sum()
-        check_sums(S, [] if wsc is None else wsc @ wxy, key + " window")
-        vals, st, sc = {}, {}, {}
-        for m in range(1, nmx + 1):
-            for n in range(1, nmx + 1):
-                f = Cx[:, m] * Cy[:, n]
-                v = float((ww * f).sum() / S)
-                vals[(m, n)] = v
-                st[(m, n)] = float(np.sqrt((ww ** 2 * (f - v) ** 2).sum()) / S)
-                if wsc is not None:
-                    sc[(m, n)] = float(0.5 * np.ptp([(wsc[r] * wxy * f).sum() / (wsc[r] * wxy).sum()
-                                                     for r in range(wsc.shape[0])]))
+        Cx = _cheb(_umap(X, ax, bx, mpx), max(i for i, _ in pairs))
+        Cy = _cheb(_umap(Y, ay, by, mpy), max(j for _, j in pairs))
+        check_sums(w @ wxy, [] if wsc is None else wsc @ wxy, key + " window")
+        functions = (((i, j), Cx[:, i] * Cy[:, j]) for i, j in pairs)
+        block = averages(functions, wxy if any(prof.values()) else None)
         R, R_stat, R_scale = rate_of(wxy)
-        blk = dict(values=vals, stat_errors=st,
-                   errors={k: float(np.hypot(st[k], sc.get(k, 0.0))) for k in vals},
-                   rate=R, rate_stat=R_stat, rate_scale=R_scale)
-        if wsc is not None:
-            blk["scale_errors"] = sc
-        moments["mixed"][key] = blk
+        block.update(rate=R, rate_stat=R_stat, rate_scale=R_scale)
+        moments["mixed"][key] = block
     return moments
 
 
@@ -337,6 +378,11 @@ def combine_moments(anchor, target, n=None):
     muA = np.asarray(anchor[vkey], float)
     muT = np.asarray(target[vkey], float)
     N = min(len(muA), len(muT)) if n is None else int(n)
+    if N < 1 or N > min(len(muA), len(muT)):
+        raise ValueError("combine only degrees available for both inputs")
+    degrees = list(target.get("degrees", range(1, len(muT) + 1)))[:N]
+    if degrees != list(anchor.get("degrees", range(1, len(muA) + 1)))[:N]:
+        raise ValueError("anchor and target must identify the same polynomial degrees")
     muA, muT = muA[:N], muT[:N]
     sA = np.asarray(anchor.get("scale_errors", np.zeros(N)), float)[:N]
     sT = np.asarray(target.get("stat_errors", target.get(ekey)), float)[:N]
@@ -350,6 +396,11 @@ def combine_moments(anchor, target, n=None):
     mu = (1.0 - wT) * muA + wT * muT
     s = np.sqrt(s2)
     out = dict(target)
+    # The original covariance cannot be assigned to a new linear combination.
+    out.pop("grouped_errors", None)
+    out.pop("covariance_with_rate", None)
+    if "degrees" in out:
+        out["degrees"] = degrees
     out[vkey] = mu.tolist()
     out["stat_errors"] = s.tolist()
     out["scale_errors"] = sA.tolist()

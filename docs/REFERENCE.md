@@ -122,8 +122,11 @@ or joint block) are constraints but not moments: their closure and pull are in
 A supplied mixed block may contain degree-zero factors, such as `(k, 0)`.
 For a window on the other observable, `w(y) T_k(x)` constrains the distribution
 of `x` inside that window; an unwindowed `x` tower does not already impose it.
-Supply these keys and their fixed-order values explicitly. The generic
-`compute_fo_moments` helper constructs the positive-degree products by default.
+To book these terms pass `degrees={"xy": [[1, 0], [1, 2]]}` to
+`book_targets`, `MomentAccumulator` or `compute_fo_moments`. The defaults use
+positive degrees on both axes. Reserve (0, 0) for the window rate. The
+[complete example](NEW_PROCESSES.md#products-with-a-recoil-window) shows
+how to share one window between a spectrum and a set of product moments.
 
 A windowed mixed block normally adds its own window-rate constraint. Set
 `config["mixed"][block]["include_rate"] = False` when precisely the same rate
