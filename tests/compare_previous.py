@@ -62,7 +62,13 @@ for i, config in enumerate(cases):
         key = f'{i}_{soft}'
         saved[key] = result.weights
         saved[key + '_targets'] = result.report['mu']
-        saved[key + '_stats'] = np.array([result.effN, result.effN_retained, result.max_pull])
+        saved[key + '_stats'] = np.array([result.effN, result.effN_retained])
+        # Compare every uncertainty and residual in moment units. Also
+        # retain the summary pull, which is normalized to a small error.
+        sigma = result.report['soft']['sigma']
+        saved[key + '_sigma'] = sigma
+        saved[key + '_residuals'] = result.report['soft']['pulls'] * sigma
+        saved[key + '_max_pull'] = np.array(result.max_pull)
         warm = upgrade(events, moments, {**cfg, 'fixed_orders': result.chosen_moments,
                                          'lam0': result.report['lam']})
         saved[key + '_warm'] = warm.weights
@@ -86,7 +92,15 @@ def main():
         with np.load(f"{temporary}/old.npz") as old, np.load(f"{temporary}/new.npz") as new:
             assert old.files == new.files
             for key in old.files:
-                np.testing.assert_allclose(new[key], old[key], rtol=1e-12, atol=1e-14, err_msg=key)
+                atol = 1e-14
+                if key.endswith('_max_pull'):
+                    # Subtracting two O(1) moments costs up to a few ulps.
+                    # A pull divides this roundoff by the quoted error.
+                    # Keep the original tolerances on the weights, targets,
+                    # errors, unscaled residuals and effective statistics.
+                    sigma = old[key.removesuffix('_max_pull') + '_sigma']
+                    atol = max(atol, 2 * np.finfo(float).eps / sigma[sigma > 0].min())
+                np.testing.assert_allclose(new[key], old[key], rtol=1e-12, atol=atol, err_msg=key)
             print(
                 f"PASS: {len(old.files)} weight, target and diagnostic arrays agree with the previous implementation")
 
