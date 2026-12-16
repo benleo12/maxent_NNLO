@@ -1,11 +1,12 @@
 """The portable target table is the user-facing definition of each fitted moment."""
 from copy import deepcopy
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
 
-from maxent_upgrade import book_targets, fit_targets
+from maxent_upgrade import book_targets, fit_targets, released
 from maxent_upgrade.cli import main
 
 
@@ -122,15 +123,50 @@ def test_window_targets_and_alternate_prior_weights():
         book_targets(dict(fo, weight_scales=[-fo["nominal"]]), config)
 
 
-def test_public_two_moment_example_matches_released_tables():
-    from pathlib import Path
-    from maxent_upgrade import released
-    table = json.loads((Path(__file__).resolve().parents[1] / "examples/own_prior/targets.json").read_text())
+@pytest.mark.parametrize("process, folder", [("dy", "own_prior"), ("ggh", "nnlojet_moments")])
+def test_public_two_moment_example_matches_released_tables(process, folder):
+    example = Path(__file__).resolve().parents[1] / "examples" / folder
+    table = json.loads((example / "targets.json").read_text())
+    scales = released.table(process)["scales"]
+    assert [v["label"] for v in table["variations"]["scale"]] == scales[1:]
     for i, entry in enumerate([table, *table["variations"]["scale"]]):
-        target, _ = released.load_moments("dy", born=["y_abs"], recoil=[], mixed=[], scale=i if i else None)
-        assert entry["cross_section_pb"] == released.cross_section("dy", scale=i if i else None)
-        for row in entry["moments"]:
-            assert row["value"] == target["born"]["y_abs"]["values"][row["degree"] - 1]
+        target, config = released.load_moments(process, born=["y_abs"], recoil=[], mixed=[], scale=i or None)
+        axis = config["born"]["y_abs"]
+        assert table["config"]["born"]["y_abs"] == {"map": axis["map"], "range": list(axis["range"])}
+        assert entry["cross_section_pb"] == released.cross_section(process, scale=i or None)
+        assert [(r["observable"], r["degree"]) for r in entry["moments"]] == [("y_abs", 1), ("y_abs", 2)]
+        for key in ("value", "stat_error", "error"):
+            expected = target["born"]["y_abs"][key + "s"][:2]
+            np.testing.assert_allclose([r[key] for r in entry["moments"]], expected, rtol=1.e-12, atol=0.)
+
+
+def test_higgs_rapidity_example_predicts_third_moment(tmp_path):
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    folder = examples / "nnlojet_moments"
+    targets = folder / "targets.json"
+    setup = json.loads((folder / "calculation.json").read_text())
+    table = json.loads(targets.read_text())
+    assert table["config"] == setup["config"]
+    assert table["selection"] == setup["selection"]
+    assert setup["degrees"] == {"y_abs": [1, 2]}
+    output = tmp_path / "rapidity.npz"
+    main(["fit", str(examples / "data/applications/ggh_prior.npz"), str(targets), str(output)])
+    with np.load(output) as events:
+        u = np.minimum(events["y_abs"], 4.) / 2. - 1.
+        assert json.loads(str(events["moment_degrees_json"])) == setup["degrees"]
+        weights = np.vstack([events["weight_upgraded"], events["weight_scale"]])
+        assert weights.shape == (7, len(u)) and np.all(weights > 0.)
+        for w, row in zip(weights, [table, *table["variations"]["scale"]]):
+            assert w.sum() == pytest.approx(row["cross_section_pb"], rel=1.e-12)
+            for f, moment in zip((u, 2*u**2 - 1), row["moments"]):
+                assert abs(np.average(f, weights=w) - moment["value"]) < moment["stat_error"]
+        # The third moment is a prediction. Check the two rounded values in the tutorial.
+        t3 = 4*u**3 - 3*u
+        assert np.average(t3, weights=events["weight"]) == pytest.approx(.304, abs=.0005)
+        assert np.average(t3, weights=weights[0]) == pytest.approx(.280, abs=.0005)
+        assert released.table("ggh")["towers"]["y_abs"]["values"][2] == pytest.approx(.283, abs=.0005)
+        assert weights[0, events["y_abs"] >= 2].sum() == pytest.approx(7.7, abs=.05)
+
 
 def test_joint_axis_map_reused_or_checked_by_id():
     prior, fo, config = inputs()

@@ -1,0 +1,61 @@
+{
+  "selection": "Inclusive Higgs production in gluon fusion at 13 TeV, mH = 125 GeV",
+  "config": {"born": {"y_abs": {"map": "lin", "range": [0, 4]}}},
+  "cross_section_pb": 39.46568560774297,
+  "moments": [
+    {"observable": "y_abs", "degree": 1, "value": -0.38607240905630696, "error": 0.0011633120975357346, "stat_error": 4.849292329438957e-05},
+    {"observable": "y_abs", "degree": 2, "value": -0.33928992531287583, "error": 0.0006714704694069128, "stat_error": 7.169047355524444e-05}
+  ],
+  "variations": {
+    "scale": [
+      {
+        "label": "muR = 2 m_H, muF = 2 m_H",
+        "cross_section_pb": 35.91805765854046,
+        "moments": [
+          {"observable": "y_abs", "degree": 1, "value": -0.3871186388770039, "error": 0.0011633780599783973, "stat_error": 5.0050352403800237e-05},
+          {"observable": "y_abs", "degree": 2, "value": -0.3387168206379681, "error": 0.0006714411475411855, "stat_error": 7.141531575551175e-05}
+        ]
+      },
+      {
+        "label": "muR = 0.5 m_H, muF = 0.5 m_H",
+        "cross_section_pb": 43.29377432156451,
+        "moments": [
+          {"observable": "y_abs", "degree": 1, "value": -0.3854520927904952, "error": 0.0011633051680591977, "stat_error": 4.832640447916227e-05},
+          {"observable": "y_abs", "degree": 2, "value": -0.3396596459234821, "error": 0.0006717131279514662, "stat_error": 7.392874255239399e-05}
+        ]
+      },
+      {
+        "label": "muR = 0.5 m_H, muF = m_H",
+        "cross_section_pb": 43.69846858579483,
+        "moments": [
+          {"observable": "y_abs", "degree": 1, "value": -0.38620346674614314, "error": 0.0011633895715860232, "stat_error": 5.0317219833331436e-05},
+          {"observable": "y_abs", "degree": 2, "value": -0.3391954811839069, "error": 0.0006714132764360833, "stat_error": 7.115279676633792e-05}
+        ]
+      },
+      {
+        "label": "muR = m_H, muF = 0.5 m_H",
+        "cross_section_pb": 38.903394311948425,
+        "moments": [
+          {"observable": "y_abs", "degree": 1, "value": -0.3847940369991217, "error": 0.0011633301777540601, "stat_error": 4.892473617648467e-05},
+          {"observable": "y_abs", "degree": 2, "value": -0.3400520855065046, "error": 0.0006719941513564342, "stat_error": 7.643999064815223e-05}
+        ]
+      },
+      {
+        "label": "muR = 2 m_H, muF = m_H",
+        "cross_section_pb": 35.360105856793595,
+        "moments": [
+          {"observable": "y_abs", "degree": 1, "value": -0.38586673640657304, "error": 0.0011633044551881274, "stat_error": 4.83092413228704e-05},
+          {"observable": "y_abs", "degree": 2, "value": -0.3394419264201885, "error": 0.0006716440036926345, "stat_error": 7.329802459348441e-05}
+        ]
+      },
+      {
+        "label": "muR = m_H, muF = 2 m_H",
+        "cross_section_pb": 39.98099045995759,
+        "moments": [
+          {"observable": "y_abs", "degree": 1, "value": -0.38696566915226904, "error": 0.0011634970076406519, "stat_error": 5.274290592483752e-05},
+          {"observable": "y_abs", "degree": 2, "value": -0.33876514333454055, "error": 0.0006715235911537847, "stat_error": 7.218632965534934e-05}
+        ]
+      }
+    ]
+  }
+}

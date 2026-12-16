@@ -7,7 +7,7 @@ name = "maxent_upgrade"
 version = "1.4.0"
 description = "Maximum-entropy reweighting of positive-weight parton shower events with fixed-order QCD moments"
 readme = "README.md"
-authors = [{name = "B. Assi"}]
+authors = [{name = "Benoît Assi"}]
 license = {file = "LICENSE"}
 requires-python = ">=3.9"
 dependencies = ["numpy>=1.20"]

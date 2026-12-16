@@ -25,6 +25,8 @@ Use `maxent-upgrade inspect dy` to see the cuts and required event columns befor
 
 **If you have your own moments**, use `maxent-upgrade fit prior.npz targets.json upgraded.npz`. Each table entry gives the observable ID, Chebyshev degree, normalized fixed-order average and numerical or combined error. Include the fiducial cross section for weights in pb. You can also accumulate these inputs in another integrator, including correlations between subtraction terms. [Own inputs, joint moments and correlated errors](docs/NEW_PROCESSES.md)
 
+To follow section 6 of the paper, [fit two Higgs rapidity moments and predict a third](examples/nnlojet_moments/README.md). The example includes the shower events and the NNLO inputs, so you can run it without a new integration.
+
 ## Use the weights
 
 Use `check --selection` to see the prior and fixed-order averages, their numerical errors and the degrees selected for each observable. The selection divides the shift by the quoted fixed-order error. Explicitly requested products enter the fit together. Use `check` to compare the achieved moments and window fractions with their targets. A regularized fit may leave a residual.
@@ -39,7 +41,7 @@ The [HepMC guide](docs/HEPMC.md) explains how to measure your own observables an
 
 ## Citation
 
-B. Assi, *Maximum-entropy reweighting of color-singlet samples* (2026).
+Benoît Assi, *Maximum-entropy reweighting of color-singlet samples* (2026).
 
 For the letter's NNLO Z+jet recoil moments (`load_moments("dy", nnlo_zj=True)`), also cite B. Assi, R. Poncelet and J. Whitehead, *Positive-weight moment matching at NNLO and beyond* (2026), IFJPAN-IV-2026-23, MCNET-26-35.
 

@@ -36,7 +36,7 @@ describes a separate test of weight assignment on 200 event records.
 
 The released tables give weights in pb through the command line. The direct
 `upgrade` function returns weights normalized to one. For the Higgs analysis
-use the [48.58 pb gluon-fusion normalization](examples/README.md#inclusive-higgs-and-cuts-after-reweighting)
+use the [48.58 pb gluon-fusion normalization](examples/README.md#higgs-production-in-gluon-fusion)
 and include the decay branching fraction once.
 
 ## Full-sample comparisons

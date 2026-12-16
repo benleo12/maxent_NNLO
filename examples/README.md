@@ -198,7 +198,10 @@ The [earlier rapidity–angle study](data/w_joint/README.md) tested the
 additional products through degree four. To redraw those comparisons, run
 `python examples/plot_w_joint.py --output w_joint_plots --full-scans`.
 
-## Inclusive Higgs and cuts after reweighting
+## Higgs production in gluon fusion
+
+To follow section 6, start with [two moments of the Higgs rapidity](nnlojet_moments/README.md).
+The collider study below also uses higher moments and the Higgs transverse momentum.
 
 Provide an inclusive prior with `y_abs`, `pT_H` and `weight`. Keep the leading-jet
 momentum, jet count and a boolean analysis-selection array for subsequent analysis.

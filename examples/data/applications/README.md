@@ -51,6 +51,14 @@ Higgs, 1.65 s for diphotons and 7.86 s for the 200,000-event Z+jet fixture.
 These timings exclude event-file loading, output writing and plotting, and
 depend on hardware and numerical libraries.
 
+## Reading the checks on the compact samples
+
+When using `maxent-upgrade match` with these events, run `maxent-upgrade check` on the output and compare the residuals with the integration errors. For a scale variation, give `--source scale --member` followed by the quoted scale label. Repeat the checks when changing generators.
+
+* For Higgs production, `pT_H_above` measures the fraction above the 1 TeV upper edge of the recoil window. Regularization shifts this fraction by less than $2\times 10^{-8}$ in absolute terms. The integration error on the fraction is smaller still, which triggers the warning.
+* For diphoton production, the mass map runs from 80 to 700 GeV. Events outside that interval contribute to the polynomials at the nearest endpoint. Their four-momenta and their contributions to the cross section are retained.
+* For Z+jet production the support check can be inconclusive for some scale choices. The joint fit on this sample reproduces the moments within their integration errors. Check the effective statistics in the bins of interest before using the weights.
+
 ## Sampling and generation provenance
 
 The Higgs and diphoton files contain 80,000 rows, and Z+jet contains 200,000,

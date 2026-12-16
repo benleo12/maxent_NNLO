@@ -1,13 +1,50 @@
-# Calculate moments with NNLOJET
+# Reweighting the Higgs rapidity distribution
 
-A new calculation needs a working NNLOJET installation with the [moment patch for v1.0.2](../../nnlojet_patch/generic/README.md), its process library and the PDFs specified in the card. The example measures the absolute Higgs rapidity in inclusive gluon fusion. Its [run card](higgs.run) specifies the process, all six NNLO contributions, PDFs, scales and integration settings. The [calculation file](calculation.json) books the first two normalized moments of the NNLOJET observable `abs_yh` on a linear map from 0 to 4. The same measurement on the shower events uses the `y_abs` column. Values above the map endpoint are clipped for the polynomial and remain in the cross section.
+How much of the rapidity distribution can we recover from two moments? Following section 6 of the paper, we consider inclusive Higgs production in gluon fusion at 13 TeV, before any cuts on the decay products. We fit the first two Chebyshev moments of the absolute Higgs rapidity and leave the third for a check.
 
-The checkout includes a compatible inclusive Higgs shower sample. Run
+## Fit the supplied events
+
+Run these commands from the repository root after `pip install .`. The [saved table](targets.json) contains the NNLO cross section and two normalized moments at seven scale choices, taken from the [released integration](../../moments/ggh_nnlo_moments.json). This step runs without NNLOJET.
+
+```sh
+maxent-upgrade fit examples/data/applications/ggh_prior.npz examples/nnlojet_moments/targets.json rapidity.npz
+maxent-upgrade check rapidity.npz --selection
+maxent-upgrade check rapidity.npz
+```
+
+The event column `y_abs` and the fixed-order observable `abs_yh` both mean $|y_H|$. We use $u=\min(|y_H|,4)/2-1$ and fit the averages of $u$ and $2u^2-1$. Events beyond $|y_H|=4$ contribute at $u=1$ and retain their original rapidity.
+
+The first check shows why both degrees were selected. The differences between the shower and NNLO averages are large compared with their numerical uncertainties. The second check compares the fitted moments with the NNLO targets. Both residuals are smaller than the integration errors in the `MC error` column.
+
+## Predict a moment outside the fit
+
+Use `weight_upgraded` in place of `weight`. Its sum gives the inclusive NNLO rate in pb. Normalize by that sum when computing a moment.
+
+```python
+import numpy as np
+
+with np.load("rapidity.npz") as events:
+    u = np.minimum(events["y_abs"], 4) / 2 - 1
+    t3 = 4*u**3 - 3*u
+    for name in ("weight", "weight_upgraded"):
+        print(name, np.average(t3, weights=events[name]))
+    print("Cross section for |y_H| >= 2 in pb",
+          events["weight_upgraded"][events["y_abs"] >= 2].sum())
+```
+
+The third moment moves from 0.304 to 0.280. The NNLO calculation gives 0.283, the third entry in `towers.y_abs.values` of the released integration. The first two moments already account for most of this change. The last line gives about 7.7 pb. Repeat the sum with each row of `weight_scale` for the six scale variations.
+
+The [full Higgs example](../README.md#higgs-production-in-gluon-fusion) also constrains higher degrees and the Higgs transverse momentum. It uses the total cross section at N³LO for normalization.
+
+## Calculate the two moments with NNLOJET
+
+For a new calculation, install the [moment patch for NNLOJET v1.0.2](../../nnlojet_patch/generic/README.md), the Higgs process library and the CT18NNLO PDFs. The [run card](higgs.run) specifies the six contributions through NNLO, PDFs, scales and integration settings. The [calculation file](calculation.json) pairs the event column with the fixed-order observable and sets the interval and degrees. The command below integrates the moments, saves a new table and fits the events. Compare the results with the saved table using the integration errors of both calculations.
 
 ```sh
 maxent-upgrade match examples/data/applications/ggh_prior.npz examples/nnlojet_moments/calculation.json upgraded.npz \
   --nnlojet /path/to/bin/NNLOJET --work-dir higgs_runs --jobs 4
 maxent-upgrade check upgraded.npz --selection
+maxent-upgrade check upgraded.npz
 ```
 
 To use your own prior, replace the first argument with its path. It must contain the absolute rapidity of the Higgs before cuts on its decay products. This card supplies a production rate. For a forced decay, include the appropriate branching fraction once when converting that rate into a prediction for the decay channel. The output will identify the saved table. It can be used with `fit` on a second shower sample.
