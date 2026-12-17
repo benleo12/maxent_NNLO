@@ -1,11 +1,11 @@
-# Full-sample differential distributions
+# Differential distributions
 
 Each link opens a figure from the paper or its binned predictions. The runnable
-examples fit compact event samples. These figures use the full production samples.
+examples fit compact event samples. The figure notes identify the samples used for each comparison.
 
 | Application | Figure | Binned predictions |
 |---|---|---|
-| Neutral-current Drell–Yan | [Dilepton recoil and lepton acoplanarity](drell_yan/recoil_and_phistar.pdf), [choice of degree](drell_yan/degree_scan.pdf) | [Degree scan and moment uncertainties](drell_yan/source/README.md), [Recoil in the ATLAS bins](drell_yan/atlas_recoil.csv), [both generators on common intervals](drell_yan/atlas_recoil_common_integrals.csv), [angular recoil in the ATLAS bins](drell_yan/atlas_phistar.csv), [generator spectra and NNLO references](drell_yan/distributions.csv), [acoplanarity against fixed order](drell_yan/phistar_fixed_order.md), [prior against fixed order](drell_yan/prior_phistar_fo.csv), [prior against data](drell_yan/prior_phistar_atlas.csv), [Herwig in the ATLAS acoplanarity bins](drell_yan/herwig_atlas_groups.md) |
+| Neutral-current Drell–Yan | [Dilepton recoil and lepton acoplanarity](drell_yan/recoil_and_phistar.pdf), [choice of degree](drell_yan/degree_scan.pdf) | [Figure 2 data and angular moments](drell_yan/comparison.md), [Degree scan and moment uncertainties](drell_yan/source/README.md), [Recoil in the ATLAS bins](drell_yan/atlas_recoil.csv), [both generators on common intervals](drell_yan/atlas_recoil_common_integrals.csv), [angular recoil in the ATLAS bins](drell_yan/atlas_phistar.csv), [generator spectra and NNLO references](drell_yan/distributions.csv), [acoplanarity against fixed order](drell_yan/phistar_fixed_order.md), [prior against fixed order](drell_yan/prior_phistar_fo.csv), [prior against data](drell_yan/prior_phistar_atlas.csv), [Herwig in the ATLAS acoplanarity bins](drell_yan/herwig_atlas_groups.md) |
 | Charged-current Drell–Yan | [Lepton charge asymmetry](w/figure.pdf), [hard-recoil acceptance check](w/acceptance.pdf), [acceptance in recoil and polar angle bins](w/regional_acceptance.pdf) | [CSV](w/predictions.csv), [baseline data and residuals](w/baseline.csv), [original LO+PS charge rates](w/lo_ps_prior.csv), [regional acceptance differences](w/regional_acceptance.json), [scale members and covariances](w/charge_asymmetry.npz), [conditional acceptances](w/acceptance.csv) |
 | Gluon-fusion Higgs | [Recoil and jets](higgs/jets.pdf), [diphoton recoil and rapidity after photon cuts](higgs/photons.pdf) | [Fiducial spectra, variations, inclusive recoil and jet counts](higgs/fiducial.npz), [fiducial fixed-order references](higgs/higgs_fixed_order.md), [inclusive recoil in the combined ATLAS bins](higgs/inclusive/production_recoil.md) |
 | Continuum diphotons | [Recoil and azimuthal separation](diphoton/recoil_and_angle.pdf), [photon-pair mass and pseudorapidity separation](diphoton/figure.pdf) | [Recoil and azimuth in the ATLAS bins](diphoton/atlas_recoil_azimuth.md), [mass and angular densities](diphoton/distributions.npz), [mass and angular fixed-order bins](diphoton/mass_angle_reference.npz), [azimuth against fixed order](diphoton/diphoton_azimuth_fixed_order.md), [original priors](diphoton/recoil_angle_priors.csv), [measured-bin and grouped fitted ratios](diphoton/grouped_fit_ratios.csv) |
@@ -15,11 +15,11 @@ The [example catalogue](../../README.md) gives the event samples and fit inputs 
 
 ## Reading the numbers
 
-- **Drell–Yan.** The [supplementary mass and rapidity checks](drell_yan/mass_and_rapidity.pdf) compare the full MG5+Pythia and
+- **Drell–Yan.** The [figure data](drell_yan/comparison.md) include both fits, both priors and MiNNLO on common bins. The [supplementary mass and rapidity checks](drell_yan/mass_and_rapidity.pdf) compare the full MG5+Pythia and
   Herwig predictions with central NNLO. Mass uses the fiducial rate. Each
   rapidity shape has unit area for absolute dilepton rapidity below 2.4.
   The [earlier recoil and Collins–Soper angle comparison](drell_yan/recoil_and_angle.pdf) remains available.
-  The acoplanarity comparison uses all 3,583,332 MG5+Pythia events and all 36 ATLAS
+  The separate full-sample acoplanarity check uses all 3,583,332 MG5+Pythia events and all 36 ATLAS
   bins. Their edges, measured Born-level densities, uncertainties, predictions,
   ratios and seven scale members are in `atlas_phistar.csv`. The two scale factors
   in each column heading multiply the dilepton mass. Each member includes the

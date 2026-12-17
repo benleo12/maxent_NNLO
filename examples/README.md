@@ -20,6 +20,15 @@ python examples/real_drell_yan.py --prior examples/data/herwig_public_prior.npz 
 
 The fit writes `posterior.npz` with one weight per event. The comparison shows dilepton recoil and lepton acoplanarity against fixed order and ATLAS. The four `*_shape.npz` and `*_data.npz` files contain the normalized predictions, both denominators and numerical uncertainties. The report records the fit, the finite event statistics and an acceptance with a tighter lepton cut. Additional `recoil.npz` and `angle.npz` files retain the absolute cross-section checks.
 
+To test how much the recoil fit predicts about the lepton directions, add fixed-order acoplanarity moments and compare the two fits on the same events.
+
+```sh
+python examples/dy_acoplanarity.py --output dy_weights.npz
+python examples/dy_acoplanarity.py --prior examples/data/herwig_public_prior.npz --output herwig_weights.npz
+```
+
+The arrays `prior`, `production` and `angular` sum to one and follow the input event order. The [figure data](data/paper_distributions/drell_yan/comparison.md) include the scale variations, MiNNLO and ATLAS.
+
 For full event records, [the HepMC example](../docs/HEPMC.md) reads, fits and
 reattaches central and coherent variation weights by ID. The optional extension
 tutorials [custom_observables.py](custom_observables.py) and
