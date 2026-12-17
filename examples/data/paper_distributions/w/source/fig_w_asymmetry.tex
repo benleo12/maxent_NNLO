@@ -36,10 +36,10 @@
 \newcommand{\envelope}[3]{%
   \addplot[const plot,name path=bandlo,draw=none] table[x=edge,y=#2lo]{w_asymmetry_#1.dat};
   \addplot[const plot,name path=bandhi,draw=none] table[x=edge,y=#2hi]{w_asymmetry_#1.dat};
-  \addplot[fill=#3,draw=none] fill between[of=bandlo and bandhi];}
+  \addplot[fill=#3,fill opacity=.8,draw=none] fill between[of=bandlo and bandhi];}
 \newcommand{\predictions}[2]{%
-  \envelope{#1}{basic#2}{basic!23}
-  \envelope{#1}{spin#2}{spin!20}
+  \envelope{#1}{basic#2}{basic!52}
+  \envelope{#1}{spin#2}{spin!46}
   \addplot[const plot,priorline] table[x=edge,y=prior#2]{w_asymmetry_#1.dat};
   \addplot[const plot,basicline] table[x=edge,y=basic#2]{w_asymmetry_#1.dat};
   \addplot[const plot,spinline] table[x=edge,y=spin#2]{w_asymmetry_#1.dat};}
@@ -52,20 +52,21 @@
   \addplot[baronly=basic] table[x expr=\thisrow{center}-.041,y=basic#2,y error=basic#2err]{w_asymmetry_#1.dat};
   \addplot[baronly=spin] table[x expr=\thisrow{center}+.041,y=spin#2,y error=spin#2err]{w_asymmetry_#1.dat};}
 \newcommand{\foratio}[1]{%
+  \envelope{#1}{nnlofo}{black!26}
   \ratios{#1}{fo}
   \addplot[baronly=black] table[x=center,y=unit,y error=ferr]{w_asymmetry_#1.dat};}
-\newcommand{\keyline}[1]{\tikz[baseline=-.5ex]\draw[#1](-8pt,0)--(8pt,0);}
+\newcommand{\keyline}[1]{\tikz[baseline=-.5ex]{\ifnum\pdfstrcmp{#1}{basicline}=0\fill[basic!43](-8pt,-2.4pt)rectangle(8pt,2.4pt);\fi\ifnum\pdfstrcmp{#1}{spinline}=0\fill[spin!37](-8pt,-2.4pt)rectangle(8pt,2.4pt);\fi\draw[#1](-8pt,0)--(8pt,0);}}
 \begin{document}
 \begin{tikzpicture}
 \begin{groupplot}[group style={group size=3 by 3,horizontal sep=5mm,vertical sep=3mm}]
 \nextgroupplot[upper,title={$p_T^\ell>20\,\mathrm{GeV}$},ylabel={$A_\ell$}]
-\predictions{20}{}\reference{20}{.043}
+\envelope{20}{nnlo}{black!26}\predictions{20}{}\reference{20}{.043}
 \addplot[point,mark=*,mark options={fill=black}]
  table[x expr=\thisrow{center}-.043,y=data,y error minus=dlo,y error plus=dhi]{w_asymmetry_20.dat};
 \nextgroupplot[upper,title={$p_T^\ell>28\,\mathrm{GeV}$},yticklabels=\empty]
-\predictions{28}{}\reference{28}{0}
+\envelope{28}{nnlo}{black!26}\predictions{28}{}\reference{28}{0}
 \nextgroupplot[upper,title={$p_T^\ell>32\,\mathrm{GeV}$},yticklabels=\empty]
-\predictions{32}{}\reference{32}{0}
+\envelope{32}{nnlo}{black!26}\predictions{32}{}\reference{32}{0}
 \nextgroupplot[lower,ylabel={\shortstack{ratio to\\NNLO}},xlabel={},xticklabels=\empty]\foratio{20}
 \nextgroupplot[lower,yticklabels=\empty]\foratio{28}
 \nextgroupplot[lower,yticklabels=\empty]\foratio{32}
@@ -78,9 +79,9 @@
   \keyline{priorline}\enspace LO+PS prior &
   \tikz[baseline=-.5ex]\fill[black](0,0)circle(1.45pt); & ATLAS, $7\,\mathrm{TeV}$\\[2pt]
   \keyline{basicline}\enspace Production and polar angle &
-  \tikz[baseline=-.5ex]\draw[black,fill=white,line width=.5pt](-1.45pt,-1.45pt)rectangle(1.45pt,1.45pt); & Independent NNLO\\[2pt]
+  \tikz[baseline=-.5ex]{\fill[black!20](-6pt,-2.4pt)rectangle(6pt,2.4pt);\draw[black,fill=white,line width=.5pt](-1.45pt,-1.45pt)rectangle(1.45pt,1.45pt);} & NNLO\\[2pt]
   \keyline{spinline}\enspace Adding recoil--spin moments &
-  \tikz[baseline=-.5ex]\draw[black,line width=.7pt](0,-3pt)--(0,3pt); & NNLO error at unity
+  \tikz[baseline=-.5ex]\draw[black,line width=.7pt](0,-3pt)--(0,3pt); & NNLO MC error
   \end{tabular}};
 \end{tikzpicture}
 \end{document}

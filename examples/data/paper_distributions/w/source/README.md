@@ -4,14 +4,14 @@ The [asymmetry](../figure.pdf) compares the same weighted events at three
 lepton thresholds. The prior uses its original charge rates. The two fits
 use the NNLO rate for each charge and both constrain production kinematics
 and the polar angle. The second also uses moments of the decay angles and
-recoil. At each threshold the independent NNLO reference and the fit vary
+recoil. At each threshold the NNLO reference and the fit vary
 their scales together. Only the baseline cut at 20 GeV has an
 [ATLAS measurement](https://arxiv.org/pdf/1109.5141).
 
 The [acceptance map](../regional_acceptance.pdf) gives each bin's
 contribution to the difference from NNLO at a lepton threshold of 30 GeV.
 Its denominator is the full baseline cross section for the charge shown.
-Hatching denotes differences within one numerical standard error. The
+A cell is hatched if the difference is within one MC error of zero or the scale envelope includes zero. The seven coherent differences are stored in `scale_differences_pp`. The
 three recoil intervals start at 0, 25 and 50 GeV. The three polar intervals
 are [0, 0.6], (0.6, 0.7) and [0.7, 1] in absolute polar cosine.
 
@@ -26,7 +26,7 @@ python3 plot_w.py --output proof
 The script reads the [full-study tables](../) and calls
 [the asymmetry exporter](export_asymmetry.py) to combine the baseline
 NNLO integration with the other two thresholds. It writes two standalone
-vector PDFs. The numerical bars on the fitted predictions and the reference
+vector PDFs. The MC error bars on the fitted predictions and the reference
 are shown separately in the NNLO comparisons.
 
 ## Check the 32 GeV acceptance

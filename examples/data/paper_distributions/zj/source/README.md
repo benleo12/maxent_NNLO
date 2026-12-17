@@ -16,9 +16,9 @@ interactions and are clustered before hadronization.
   250 < leading jet momentum < 500. The separate fit uses four moments
   of each momentum and the joint fit adds four products. The reference is
   LO for two jets. The outer panels compare inclusive fits with NLO for
-  one jet. Their numerical bars combine 200 shower refits and 20 independent
-  integration-input refits in quadrature. The scale envelopes in the outer
-  panels divide by the central reference. Those in the center use the same
+  one jet. Their MC error bars combine 200 shower refits and 20 independent
+  refits of the fixed-order moments in quadrature. The scale envelopes in the outer
+  panels divide by the central reference. For the fits in the center we use the same
   scale in numerator and denominator. The hatching for the joint fit combines
   shower and transition variations.
 - `fig9` contains the [inclusive-fit probabilities](../joint_jets.csv)
@@ -34,3 +34,9 @@ pdflatex shape_comparison.tex
 pdflatex distributions.tex
 pdflatex joint_jets.tex
 ```
+
+## Scale variations
+
+The existing JSON keys `fig7`, `fig8` and `fig9` identify the shape comparison, spectra and inclusive joint distribution, respectively. In the shape comparison and joint distribution the scale variations use the same scale pair in the fit and the reference. A dot marks a cell where the seven-point envelope includes one. Scale members and MC errors are separate.
+
+The MiNNLOPS spectra use the Drell–Yan hard events showered with the same jet and lepton definitions as the LO+PS sample. We shower all hard events with an outgoing QCD parton above 40 GeV and a random quarter of the remainder. The latter carry four times their original weights. Signed weights are retained. We normalize each scale member over its full selection before dividing by the central fixed-order prediction. The seven rows give the central scale pair followed by (2,2), (½,½), (2,1), (1,2), (½,1) and (1,½) in renormalization and factorization scale order.

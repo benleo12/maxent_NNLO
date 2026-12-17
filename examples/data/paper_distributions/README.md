@@ -8,7 +8,7 @@ examples fit compact event samples. The figure notes identify the samples used f
 | Neutral-current Drell–Yan | [Dilepton recoil and lepton acoplanarity](drell_yan/recoil_and_phistar.pdf), [choice of degree](drell_yan/degree_scan.pdf) | [Figure 2 data and angular moments](drell_yan/comparison.md), [Degree scan and moment uncertainties](drell_yan/source/README.md), [Recoil in the ATLAS bins](drell_yan/atlas_recoil.csv), [both generators on common intervals](drell_yan/atlas_recoil_common_integrals.csv), [angular recoil in the ATLAS bins](drell_yan/atlas_phistar.csv), [generator spectra and NNLO references](drell_yan/distributions.csv), [acoplanarity against fixed order](drell_yan/phistar_fixed_order.md), [prior against fixed order](drell_yan/prior_phistar_fo.csv), [prior against data](drell_yan/prior_phistar_atlas.csv), [Herwig in the ATLAS acoplanarity bins](drell_yan/herwig_atlas_groups.md) |
 | Charged-current Drell–Yan | [Lepton charge asymmetry](w/figure.pdf), [hard-recoil acceptance check](w/acceptance.pdf), [acceptance in recoil and polar angle bins](w/regional_acceptance.pdf) | [CSV](w/predictions.csv), [baseline data and residuals](w/baseline.csv), [original LO+PS charge rates](w/lo_ps_prior.csv), [regional acceptance differences](w/regional_acceptance.json), [scale members and covariances](w/charge_asymmetry.npz), [conditional acceptances](w/acceptance.csv) |
 | Gluon-fusion Higgs | [Recoil and jets](higgs/jets.pdf), [diphoton recoil and rapidity after photon cuts](higgs/photons.pdf) | [Fiducial spectra, variations, inclusive recoil and jet counts](higgs/fiducial.npz), [fiducial fixed-order references](higgs/higgs_fixed_order.md), [inclusive recoil in the combined ATLAS bins](higgs/inclusive/production_recoil.md) |
-| Continuum diphotons | [Recoil and azimuthal separation](diphoton/recoil_and_angle.pdf), [photon-pair mass and pseudorapidity separation](diphoton/figure.pdf) | [Recoil and azimuth in the ATLAS bins](diphoton/atlas_recoil_azimuth.md), [mass and angular densities](diphoton/distributions.npz), [mass and angular fixed-order bins](diphoton/mass_angle_reference.npz), [azimuth against fixed order](diphoton/diphoton_azimuth_fixed_order.md), [original priors](diphoton/recoil_angle_priors.csv), [measured-bin and grouped fitted ratios](diphoton/grouped_fit_ratios.csv) |
+| Continuum diphotons | [Recoil and azimuthal separation](diphoton/recoil_and_angle.pdf), [photon-pair mass](diphoton/figure.pdf) | [Recoil and azimuth in the ATLAS bins](diphoton/atlas_recoil_azimuth.md), [mass and angular densities](diphoton/distributions.npz), [mass and Collins–Soper bins](diphoton/mass_cs.npz), [azimuth against fixed order](diphoton/diphoton_azimuth_fixed_order.md), [original priors](diphoton/recoil_angle_priors.csv), [measured-bin and grouped fitted ratios](diphoton/grouped_fit_ratios.csv) |
 | $Z$+jet production | [Moment and histogram fits](zj/shape_comparison.pdf), [leading jet, jet balance and dilepton acoplanarity](zj/distributions.pdf), [two-jet momentum densities](zj/joint_jets.pdf) | [Plotted values and normalization conventions](zj/source/README.md), [independent two-jet benchmark and refinement study](../zj_refinement/RESULTS.txt), [two-dimensional bin probabilities](zj/joint_jets.csv) |
 
 The [example catalogue](../../README.md) gives the event samples and fit inputs for each application.
@@ -34,7 +34,7 @@ The [example catalogue](../../README.md) gives the event samples and fit inputs 
   before and after reweighting. The table lists the fiducial shape in GeV⁻¹ and
   the reweighted cross section at each scale in pb/GeV. The scale pairs
   (renormalization, factorization) are (1,1), (2,2), (½,½), (2,1), (1,2), (½,1)
-  and (1,½), in that order. Finite-event errors include the shared fiducial
+  and (1,½), in that order. MC errors include the shared fiducial
   normalization at fixed fitted weights. The two ATLAS error columns give the
   reported correlated and uncorrelated magnitudes in each bin. Only the
   prediction is supplied for 900–2500 GeV, where the HEPData table and the
@@ -42,15 +42,15 @@ The [example catalogue](../../README.md) gives the event samples and fit inputs 
   The common-interval table gives fiducial event fractions for both showers
   and ATLAS on eight intervals with boundaries in all three original binnings.
   ATLAS supplies pointwise errors on its native intervals.
-- **W.** The cuts in the three columns are 20, 28 and 32 GeV. Each cut has an independent NNLO comparison. The baseline
+- **W.** The cuts in the three columns are 20, 28 and 32 GeV. The NNLOJET runs for the asymmetries use the same inputs as the moment calculation. The baseline
   also uses the combined ATLAS Born-lepton measurement. Its NNLO reference
   is in the [independent W validation archive](../w_joint/charge_asymmetry.json). The NPZ includes the seven scale members, the separate covariances
   for integration and prior statistics, and differences between fits evaluated on
   the same events. The `models`, `pairs` and `scale_names` arrays give their
-  order. The acceptance table supplies numerical errors on the paired change at fixed recoil. All W plots have [editable TeX sources](w/source/README.md). [ATLAS Table XXVI](https://arxiv.org/pdf/1109.5141)
+  order. The acceptance table supplies MC errors on the paired change at fixed recoil. All W plots have [editable TeX sources](w/source/README.md). [ATLAS Table XXVI](https://arxiv.org/pdf/1109.5141)
 - **Higgs.** Only gluon fusion is reweighted. The inclusive recoil spectrum and
   the comparison with fixed order use gluon fusion. The [inclusive ratio to data](higgs/inclusive/production_recoil.md)
-  adds the other modes quoted by ATLAS. Fiducial rates include gluon fusion, VBF, WH, ZH and ttH.
+  adds the other modes quoted by ATLAS. Fiducial rates for comparison with data include gluon fusion, VBF, WH, ZH and ttH.
   The fiducial predictions use isolated prompt photons and particle-level jets. The first leading-jet bin contains the zero-jet cross section. Scale, transition, PDF and shower variations are supplied separately. Shower members use independent events with the nominal generator settings and each member is refitted.
   For a given spectrum and model, `_original_selection` gives the earlier result, `_selection_shift` gives the revised selection minus the original, and `_selection_shift_mc_error` is the Monte Carlo error on that difference, evaluated on the same events. Units, cuts and band definitions are in `metadata_json`. The plotted transition envelope uses the first three rows of each `*_posterior_window` array, with onsets at 54, 37 and 72 GeV. The last row is retained for reproducibility and excluded from every band.
   [ATLAS measurement](https://arxiv.org/abs/2202.00487) · [HEPData record](https://doi.org/10.17182/hepdata.137886.v2)

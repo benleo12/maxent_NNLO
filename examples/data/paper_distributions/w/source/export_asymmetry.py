@@ -39,6 +39,8 @@ def main():
             columns = dict(edge=edges, center=np.r_[(edges[1:] + edges[:-1]) / 2, np.nan],
                            reference=fixed_order[0], referr=integration_error,
                            unit=np.ones_like(measurements), ferr=integration_error / fixed_order[0])
+            add_scales(columns, "nnlo", fixed_order)
+            add_scales(columns, "nnlofo", fixed_order / fixed_order[0])
             unweighted = prior[prior["cut_GeV"] == cut]
             np.testing.assert_array_equal(unweighted["eta_low"], edges[:-1])
             np.testing.assert_array_equal(unweighted["eta_high"], edges[1:])
