@@ -8,9 +8,11 @@ python examples/real_drell_yan.py --prior examples/data/herwig_public_prior.npz 
 ```
 
 The compact sample contains **98,808 events**, selected from 572,823 fiducial
-events in a 1.6-million-event Herwig production. It is a separate, usable fitting
-demonstration. The manuscript's generator comparison uses the full selected
-samples; its event statistics must not be attributed to these public subsets.
+events in a 1.6-million-event Herwig production. The [recoil and acoplanarity figure](paper_distributions/drell_yan/comparison.md)
+uses these events with inverse sampling weights in every ATLAS bin. All
+fiducial events above 60 GeV in recoil are present. The separate
+[full-sample comparison](dy_portability/README.md) and the paper's retained
+statistics table use the entire production.
 
 The production used Herwig 7.3.0p1, the LCG109 build
 `7.3.0p1-c7a43`, with Born `pp -> gamma*/Z -> e+e-` at 13 TeV, generation mass
