@@ -120,3 +120,44 @@ def test_scale_variations_in_jet_and_acceptance_plots():
             shifts = np.asarray(region["scale_differences_pp"])
             assert shifts.shape == (7, 3, 3)
             np.testing.assert_allclose(shifts[0], region["difference_pp"])
+
+
+def test_theory_bands_on_fixed_order_and_reweighted_spectra():
+    archives = {
+        "drell_yan/theory.npz": 14,
+        "higgs/theory.npz": 20,
+        "w/asymmetry_bands.npz": 5,
+        "diphoton/recoil_angle_theory.npz": 10,
+        "diphoton/mass_theory.npz": 5,
+        "zj/theory.npz": 18,
+    }
+    for path, count in archives.items():
+        with np.load(DATA / path, allow_pickle=False) as bands:
+            groups = [name[:-7] for name in bands if name.endswith("central")]
+            assert len(groups) == count, path
+            for prefix in groups:
+                y = bands[prefix + "central"]
+                valid = np.ones_like(y, dtype=bool)
+                if prefix == "multiplicity__paired__component__":
+                    # The fixed-order denominator vanishes for three or more jets.
+                    valid[-1] = False
+                    assert np.isnan(bands[prefix + "lo"][-1])
+                sources = ("scale", "pdf", "transition", "shower", "normalization", "particle")
+                shifts = {name: bands[prefix + name] for name in sources if prefix + name in bands}
+                assert {"scale", "pdf"} <= shifts.keys()
+                for values in shifts.values():
+                    assert values.shape == (2,) + y.shape
+                    assert np.isfinite(values[:, valid]).all()
+                    assert np.all(values[:, valid] >= 0)
+                down, up = np.sqrt(sum(values**2 for values in shifts.values()))
+                np.testing.assert_allclose(bands[prefix + "lo"][valid], (y - down)[valid])
+                np.testing.assert_allclose(bands[prefix + "hi"][valid], (y + up)[valid])
+
+
+def test_w_scale_variations_are_paired_in_the_ratio():
+    with np.load(DATA / "w/asymmetry_bands.npz", allow_pickle=False) as bands:
+        for model in ("basic", "spin"):
+            ratio = bands[model + "_scale"] / bands["nnlo_scale"]
+            expected = [ratio[0] - ratio.min(axis=0), ratio.max(axis=0) - ratio[0]]
+            actual = bands[model + "fo_unc_scale"] / bands["nnlo_scale"][0]
+            np.testing.assert_allclose(actual, expected, atol=1e-14)

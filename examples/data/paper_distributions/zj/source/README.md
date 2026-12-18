@@ -17,10 +17,10 @@ interactions and are clustered before hadronization.
   of each momentum and the joint fit adds four products. The reference is
   LO for two jets. The outer panels compare inclusive fits with NLO for
   one jet. Their MC error bars combine 200 shower refits and 20 independent
-  refits of the fixed-order moments in quadrature. The scale envelopes in the outer
-  panels divide by the central reference. For the fits in the center we use the same
-  scale in numerator and denominator. The hatching for the joint fit combines
-  shower and transition variations.
+  refits of the fixed-order moments in quadrature. For the reweighted predictions we vary
+  the scales and PDFs coherently in each ratio to fixed order. The theory bands
+  also include shower variations and, for the inclusive fits, variations of the
+  transition region.
 - `fig9` contains the [inclusive-fit probabilities](../joint_jets.csv)
   normalized over all fifteen two-jet cells. The joint fit adds the
   joint window fraction and sixteen products. All three panels include the

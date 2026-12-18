@@ -5,7 +5,7 @@ lepton thresholds. The prior uses its original charge rates. The two fits
 use the NNLO rate for each charge and both constrain production kinematics
 and the polar angle. The second also uses moments of the decay angles and
 recoil. At each threshold the NNLO reference and the fit vary
-their scales together. Only the baseline cut at 20 GeV has an
+their scales and PDFs together. The [theory bands](../asymmetry_bands.npz) also include the shower and transition variations for both fits. Only the baseline cut at 20 GeV has an
 [ATLAS measurement](https://arxiv.org/pdf/1109.5141).
 
 The [acceptance map](../regional_acceptance.pdf) gives each bin's

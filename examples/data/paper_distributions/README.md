@@ -15,9 +15,32 @@ The [example catalogue](../../README.md) gives the event samples and fit inputs 
 
 ## Uncertainties in the spectra
 
-Vertical error bars on predictions show Monte Carlo statistical uncertainties. Their lengths are independent of the line width. The bands show scale variations. In ratios to data, the gray band around unity shows the experimental uncertainty. A horizontal line through a fixed-order diamond spans its bin.
+Vertical bars on predictions show MC statistical uncertainties. The gray band at unity in the ratios to data shows the experimental uncertainty. For the fixed-order and reweighted predictions the bands combine the seven-point scale envelope and the CT18 PDF uncertainty at 68% confidence level. The reweighted predictions also include shower variations and, where applicable, variations of the transition region. For ratios to fixed order we vary scales and PDFs coherently in the fit and denominator before taking the envelope or evaluating the PDF uncertainty. The bands for the separate MiNNLOPS and MC@NLO comparisons show scale variations.
 
-Hatching shows additional theory uncertainties separately from scale variations. For Higgs production these include the transition, shower and PDF variations in the reweighted spectra, the uncertainty in the correction to particle level for fixed order, and the gluon-fusion normalization uncertainty in comparisons with data. The inclusive recoil ratio to data has only the normalization contribution to the hatching. Independent contributions to each hatched interval are combined in quadrature. For the inclusive Z+jet fit the hatching combines transition and shower variations.
+The following files give the contributions to each band. A pair of rows gives the magnitudes of the downward and upward shifts. We add the contributions in quadrature for each direction. MC statistical uncertainties are separate.
+
+| Figure | Numerical inputs | Conventions |
+|---|---|---|
+| 2 | [Drell–Yan](drell_yan/theory.npz) | `q` denotes recoil and `p` acoplanarity. Fine fixed-order bins are densities. The other entries are bin integrals. |
+| 3 and 4 | [Higgs](higgs/theory.npz) | The component arrays describe gluon fusion. The fiducial fixed-order prediction includes a particle-level correction. Comparisons with data include the gluon-fusion normalization uncertainty and other production modes. The ratio for three or more jets is undefined at this order. |
+| 5 | [Lepton charge asymmetry](w/asymmetry_bands.npz) | The rows correspond to thresholds of 20, 28 and 32 GeV. `basic` and `spin` distinguish the two fits. |
+| 6 and 7 | [Diphoton recoil and azimuth](diphoton/recoil_angle_theory.npz), [mass](diphoton/mass_theory.npz) | Bin probabilities for the merged (`v6`) and shower-only (`v4`) samples. The final number in a series name counts bin edges. |
+| 8 | [Z+jet](zj/theory.npz) | Densities on the spectrum and fixed-order grids. The [plot data](zj/jet_data.json) give the final ratios. |
+
+For the bins compared with fixed order, we store the uncertainty on the ratio multiplied by the central fixed-order denominator. Divide both the central value and the shifts by this denominator to recover the plotted ratio. For example, the following gives the reweighted charge asymmetry with spin moments divided by NNLO at the 32 GeV threshold.
+
+```python
+import numpy as np
+
+with np.load("w/asymmetry_bands.npz") as bands:
+    nnlo = bands["nnlo_scale"][0, 2]
+    central = bands["spin_scale"][0, 2] / nnlo
+    shifts = [bands["spinfo_unc_" + name][:, 2]
+              for name in ("scale", "pdf", "transition", "shower")]
+    down, up = np.sqrt(np.sum(np.square(shifts), axis=0)) / nnlo
+    np.testing.assert_allclose([central - down, central + up],
+                               bands["spinfo_bounds"][:, 2] / nnlo)
+```
 
 ## Reading the numbers
 

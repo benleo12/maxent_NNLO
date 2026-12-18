@@ -23,7 +23,8 @@ def main():
     baseline = json.loads(source.read_text())["reference"]["eta20"]
     prior = np.genfromtxt(args.archive.with_name("lo_ps_prior.csv"), delimiter=",", names=True)
 
-    with np.load(args.archive, allow_pickle=False) as data:
+    bands = args.archive.with_name("asymmetry_bands.npz")
+    with np.load(args.archive, allow_pickle=False) as data, np.load(bands, allow_pickle=False) as theory:
         edges = data["eta_edges"]
         baseline_ref = np.asarray(baseline["coherent_scales"])
         measurements = data["atlas_born_asymmetry"]
@@ -73,6 +74,17 @@ def main():
                 if cut == 20:
                     add_scales(columns, short + "data", values / measurements)
                     columns[short + "dataerr"] = error / measurements
+            # The ratio uses correlated variations of the fit and NNLO prediction.
+            for variant in ("nnlo", "basic", "spin"):
+                central = theory[variant + "_scale"][0, j]
+                np.testing.assert_allclose(central, columns[variant], rtol=1.e-10)
+                ratio_key = "nnlo_bounds" if variant == "nnlo" else variant + "fo_bounds"
+                for index, side in enumerate(("lo", "hi")):
+                    bound = theory[variant + "_bounds"][index, j]
+                    columns[variant + side] = bound
+                    columns[variant + "fo" + side] = theory[ratio_key][index, j] / fixed_order[0]
+                    if cut == 20 and variant != "nnlo":
+                        columns[variant + "data" + side] = bound / measurements
             table = [v if len(v) == len(edges) else np.r_[v, v[-1]] for v in columns.values()]
             np.savetxt(args.output / f"w_asymmetry_{cut}.dat", np.column_stack(table),
                        fmt="%.12g", header=" ".join(columns), comments="")
