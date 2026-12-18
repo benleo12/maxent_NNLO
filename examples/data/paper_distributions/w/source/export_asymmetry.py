@@ -45,8 +45,18 @@ def main():
             np.testing.assert_array_equal(unweighted["eta_low"], edges[:-1])
             np.testing.assert_array_equal(unweighted["eta_high"], edges[1:])
             columns["prior"] = unweighted["asymmetry"]
+            # Propagate independent Poisson counts through the LO charge asymmetry.
+            p, m = unweighted["wp_pb"], unweighted["wm_pb"]
+            np.testing.assert_allclose(columns["prior"], (p - m) / (p + m), atol=2e-11)
+            for sign in ("wp", "wm"):
+                weights = unweighted[sign + "_pb"] / unweighted[sign + "_events"]
+                np.testing.assert_allclose(weights, weights[0])
+            err = 2 * p * m / (p + m)**2 * np.sqrt(1 / unweighted["wp_events"] + 1 / unweighted["wm_events"])
+            columns["priorerr"] = err
+            columns["priorfoerr"] = err / fixed_order[0]
             columns["priorfo"] = unweighted["asymmetry"] / fixed_order[0]
             if cut == 20:
+                columns["priordataerr"] = err / measurements
                 columns["priordata"] = unweighted["asymmetry"] / measurements
                 columns.update(data=measurements, dlo=data["atlas_total_error_low"],
                                dhi=data["atlas_total_error_high"],
@@ -58,6 +68,7 @@ def main():
                 error = data["prediction_numerical_sigma"][model, j]
                 add_scales(columns, short, values)
                 add_scales(columns, short + "fo", values / fixed_order)
+                columns[short + "err"] = error
                 columns[short + "foerr"] = error / fixed_order[0]
                 if cut == 20:
                     add_scales(columns, short + "data", values / measurements)

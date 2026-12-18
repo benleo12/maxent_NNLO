@@ -13,6 +13,12 @@ examples fit compact event samples. The figure notes identify the samples used f
 
 The [example catalogue](../../README.md) gives the event samples and fit inputs for each application.
 
+## Uncertainties in the spectra
+
+Vertical error bars on predictions show Monte Carlo statistical uncertainties. Their lengths are independent of the line width. The bands show scale variations. In ratios to data, the gray band around unity shows the experimental uncertainty. A horizontal line through a fixed-order diamond spans its bin.
+
+Hatching shows additional theory uncertainties separately from scale variations. For Higgs production these include the transition, shower and PDF variations in the reweighted spectra, the uncertainty in the correction to particle level for fixed order, and the gluon-fusion normalization uncertainty in comparisons with data. The inclusive recoil ratio to data has only the normalization contribution to the hatching. Independent contributions to each hatched interval are combined in quadrature. For the inclusive Z+jet fit the hatching combines transition and shower variations.
+
 ## Reading the numbers
 
 - **Drell–Yan.** The [figure data](drell_yan/comparison.md) include both fits, both priors and MiNNLO on common bins. The [supplementary mass and rapidity checks](drell_yan/mass_and_rapidity.pdf) compare the full MG5+Pythia and

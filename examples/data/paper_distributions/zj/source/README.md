@@ -24,7 +24,7 @@ interactions and are clustered before hadronization.
 - `fig9` contains the [inclusive-fit probabilities](../joint_jets.csv)
   normalized over all fifteen two-jet cells. The joint fit adds the
   joint window fraction and sixteen products. All three panels include the
-  hatched cell in the normalization.
+  gray cell in the normalization. In both jet maps, gray denotes bins with limited statistics, as specified in the legend. Filled dots denote bins whose scale envelope includes unity.
 
 The TeX files are standalone TikZ drawings. Run the following commands here
 to reproduce them.

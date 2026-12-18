@@ -27,11 +27,11 @@
     error bar style={line width=.6pt},/pgfplots/.cd},
   % Avoid "only marks" on the uncertainty traces. It can restore mark=*.
   baronly/.style={no markers,draw=none,
-    error bars/.cd,y dir=both,y explicit,error mark=none,
-    error bar style={draw=#1,line width=.7pt},/pgfplots/.cd},
+    error bars/.cd,y dir=both,y explicit,error mark=-,error mark options={draw=#1,mark size=.70pt,line width=.44pt},
+    error bar style={draw=#1,line width=.6pt},/pgfplots/.cd},
   upper/.style={height=33mm,ymin=.09,ymax=.31,ytick={.12,.18,.24,.30},
     xticklabels=\empty},
-  lower/.style={height=16.5mm,ymin=.86,ymax=1.12,ytick={.9,1,1.1},
+  lower/.style={height=16.5mm,ymin=.83,ymax=1.14,ytick={.9,1,1.1},
     yticklabel style={/pgf/number format/precision=2},xlabel={$|\eta_\ell|$}}}
 \newcommand{\envelope}[3]{%
   \addplot[const plot,name path=bandlo,draw=none] table[x=edge,y=#2lo]{w_asymmetry_#1.dat};
@@ -42,15 +42,16 @@
   \envelope{#1}{spin#2}{spin!46}
   \addplot[const plot,priorline] table[x=edge,y=prior#2]{w_asymmetry_#1.dat};
   \addplot[const plot,basicline] table[x=edge,y=basic#2]{w_asymmetry_#1.dat};
-  \addplot[const plot,spinline] table[x=edge,y=spin#2]{w_asymmetry_#1.dat};}
+  \addplot[const plot,spinline] table[x=edge,y=spin#2]{w_asymmetry_#1.dat};
+  \addplot[baronly=black!66] table[x expr=\thisrow{center}-.076,y=prior#2,y error=prior#2err]{w_asymmetry_#1.dat};
+  \addplot[baronly=basic] table[x expr=\thisrow{center}-.026,y=basic#2,y error=basic#2err]{w_asymmetry_#1.dat};
+  \addplot[baronly=spin] table[x expr=\thisrow{center}+.074,y=spin#2,y error=spin#2err]{w_asymmetry_#1.dat};}
 \newcommand{\reference}[2]{%
   \addplot[point,mark=square*,mark options={fill=white}]
     table[x expr=\thisrow{center}+#2,y=reference,y error=referr]{w_asymmetry_#1.dat};}
 \newcommand{\ratios}[2]{%
   \draw[black!50,line width=.45pt] (axis cs:0,1)--(axis cs:2.5,1);
-  \predictions{#1}{#2}
-  \addplot[baronly=basic] table[x expr=\thisrow{center}-.041,y=basic#2,y error=basic#2err]{w_asymmetry_#1.dat};
-  \addplot[baronly=spin] table[x expr=\thisrow{center}+.041,y=spin#2,y error=spin#2err]{w_asymmetry_#1.dat};}
+  \predictions{#1}{#2}}
 \newcommand{\foratio}[1]{%
   \envelope{#1}{nnlofo}{black!26}
   \ratios{#1}{fo}
@@ -60,13 +61,13 @@
 \begin{tikzpicture}
 \begin{groupplot}[group style={group size=3 by 3,horizontal sep=5mm,vertical sep=3mm}]
 \nextgroupplot[upper,title={$p_T^\ell>20\,\mathrm{GeV}$},ylabel={$A_\ell$}]
-\envelope{20}{nnlo}{black!26}\predictions{20}{}\reference{20}{.043}
+\envelope{20}{nnlo}{black!26}\predictions{20}{}\reference{20}{.025}
 \addplot[point,mark=*,mark options={fill=black}]
- table[x expr=\thisrow{center}-.043,y=data,y error minus=dlo,y error plus=dhi]{w_asymmetry_20.dat};
+ table[x expr=\thisrow{center}-.050,y=data,y error minus=dlo,y error plus=dhi]{w_asymmetry_20.dat};
 \nextgroupplot[upper,title={$p_T^\ell>28\,\mathrm{GeV}$},yticklabels=\empty]
-\envelope{28}{nnlo}{black!26}\predictions{28}{}\reference{28}{0}
+\envelope{28}{nnlo}{black!26}\predictions{28}{}\reference{28}{.025}
 \nextgroupplot[upper,title={$p_T^\ell>32\,\mathrm{GeV}$},yticklabels=\empty]
-\envelope{32}{nnlo}{black!26}\predictions{32}{}\reference{32}{0}
+\envelope{32}{nnlo}{black!26}\predictions{32}{}\reference{32}{.025}
 \nextgroupplot[lower,ylabel={\shortstack{ratio to\\NNLO}},xlabel={},xticklabels=\empty]\foratio{20}
 \nextgroupplot[lower,yticklabels=\empty]\foratio{28}
 \nextgroupplot[lower,yticklabels=\empty]\foratio{32}
@@ -81,7 +82,7 @@
   \keyline{basicline}\enspace Production and polar angle &
   \tikz[baseline=-.5ex]{\fill[black!20](-6pt,-2.4pt)rectangle(6pt,2.4pt);\draw[black,fill=white,line width=.5pt](-1.45pt,-1.45pt)rectangle(1.45pt,1.45pt);} & NNLO\\[2pt]
   \keyline{spinline}\enspace Adding recoil--spin moments &
-  \tikz[baseline=-.5ex]\draw[black,line width=.7pt](0,-3pt)--(0,3pt); & NNLO MC error
+  \tikz[baseline=-.5ex]\draw[black,line width=.7pt](0,-3pt)--(0,3pt); & MC stat. uncertainty
   \end{tabular}};
 \end{tikzpicture}
 \end{document}

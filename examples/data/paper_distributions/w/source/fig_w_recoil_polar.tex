@@ -4,11 +4,9 @@
 \pdftrailerid{}
 \pdfsuppressptexinfo=15
 \usepackage{amsmath,tikz}
-\usetikzlibrary{patterns.meta}
+
 \input{w_palette.tex}
 \tikzset{
-  hatch/.style={pattern={Lines[angle=45,distance=4.8bp,line width=.4bp]},
-                pattern color=black!58},
   annotation/.style={font=\fontsize{8}{10}\selectfont},
   heading/.style={font=\fontsize{9}{10.5}\selectfont},
   axislabel/.style={font=\fontsize{9}{10}\selectfont}}
@@ -16,8 +14,11 @@
 \newcommand{\cell}[6]{%
   \definecolor{cellcolor}{HTML}{#3}%
   \path[fill=cellcolor] (#1,#2) rectangle ++(1,1);
+  \ifnum#4=2
+    \draw[#5,line width=.44bp] (#1+.91,#2+.85) circle[radius=1.2bp];
+  \fi
   \ifnum#4=1
-    \path[hatch] (#1,#2) rectangle ++(1,1);
+    \fill[#5] (#1+.91,#2+.85) circle[radius=1bp];
   \fi
   \node[annotation,text=#5,fill=cellcolor,inner xsep=1bp,inner ysep=1.15bp]
     at (#1+.5,#2+.5) {$#6$};}
@@ -58,9 +59,10 @@
     \node[anchor=north,inner sep=2bp] at (27*\i,-1){$\value$};}
   \node[axislabel] at (0,-18) {Prediction $-$ NNLO [percentage points]};
 \end{scope}
-\path[hatch] (252,-46) rectangle (270,-36);
-\draw[line width=.4bp] (252,-46) rectangle (270,-36);
-\node[anchor=west,align=left,font=\fontsize{8}{10}\selectfont] at (275,-41)
-      {Consistent with zero\\(MC or scale variation)};
+\node[anchor=west,font=\fontsize{8}{10}\selectfont] at (249,-29){Consistent with zero};
+\fill[black] (253,-41) circle[radius=1bp];
+\draw[black,line width=.44bp] (253,-53) circle[radius=1.2bp];
+\node[anchor=west] at (260,-41){Scale variations};
+\node[anchor=west] at (260,-53){MC uncertainty only};
 \end{tikzpicture}
 \end{document}

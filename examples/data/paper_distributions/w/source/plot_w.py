@@ -55,8 +55,8 @@ def regional_cells(data, work):
                 value = diff[q, c]
                 color = to_hex(cmap((1 + value) / 2))[1:]
                 ink = "white" if abs(value) > .6 else "black"
-                hatch = int(abs(value) <= error[q, c] or includes_zero[q, c])
-                lines.append(rf"\cell{{{c}}}{{{q}}}{{{color}}}{{{hatch}}}{{{ink}}}{{{value:+.3f}}}")
+                symbol = 1 if includes_zero[q, c] else (2 if abs(value) <= error[q, c] else 0)
+                lines.append(rf"\cell{{{c}}}{{{q}}}{{{color}}}{{{symbol}}}{{{ink}}}{{{value:+.3f}}}")
             name = f"w_cells_{charge}_{model.replace('+', '')}.tex"
             (work / name).write_text("\n".join(lines) + "\n")
 

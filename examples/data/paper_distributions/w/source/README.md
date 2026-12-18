@@ -11,7 +11,7 @@ their scales together. Only the baseline cut at 20 GeV has an
 The [acceptance map](../regional_acceptance.pdf) gives each bin's
 contribution to the difference from NNLO at a lepton threshold of 30 GeV.
 Its denominator is the full baseline cross section for the charge shown.
-A cell is hatched if the difference is within one MC error of zero or the scale envelope includes zero. The seven coherent differences are stored in `scale_differences_pp`. The
+A filled dot marks a cell whose scale envelope includes zero. An open circle marks a cell where only the statistical uncertainty includes zero. The seven coherent differences are stored in `scale_differences_pp`. The
 three recoil intervals start at 0, 25 and 50 GeV. The three polar intervals
 are [0, 0.6], (0.6, 0.7) and [0.7, 1] in absolute polar cosine.
 
@@ -26,8 +26,7 @@ python3 plot_w.py --output proof
 The script reads the [full-study tables](../) and calls
 [the asymmetry exporter](export_asymmetry.py) to combine the baseline
 NNLO integration with the other two thresholds. It writes two standalone
-vector PDFs. The MC error bars on the fitted predictions and the reference
-are shown separately in the NNLO comparisons.
+vector PDFs. The error bars on each prediction show MC statistical uncertainties. For the LO+PS prior we propagate independent Poisson errors on the two unweighted event counts, retaining the cross section per event for each charge. The fitted predictions and NNLO reference have separate uncertainties in the ratios.
 
 ## Check the 32 GeV acceptance
 
